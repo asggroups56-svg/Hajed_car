@@ -21,6 +21,15 @@ android {
         jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
+    packaging {
+        jniLibs {
+            // libtoolChecker.so (from rootbeer 0.1.0 via flutter_jailbreak_detection)
+            // uses 4 KB ELF alignment (2**12), failing Google Play's 16 KB page-size check.
+            // RootBeerNative catches UnsatisfiedLinkError and all Java/Kotlin root checks stay active.
+            excludes += "**/libtoolChecker.so"
+        }
+    }
+
     defaultConfig {
         applicationId = "com.Hajed.car"
         minSdk = flutter.minSdkVersion
