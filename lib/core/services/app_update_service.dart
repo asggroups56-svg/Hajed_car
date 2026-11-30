@@ -178,7 +178,6 @@ class AppUpdateService {
     try {
       final info = await play_core.InAppUpdate.checkForUpdate();
       final hasUpdate = info.updateAvailability == play_core.UpdateAvailability.updateAvailable;
-
       return AppUpdateInfo(
         hasUpdate: hasUpdate,
         currentVersion: currentVersion,

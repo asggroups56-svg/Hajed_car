@@ -230,9 +230,7 @@ class _AdsSliderWidgetState extends State<AdsSliderWidget> {
               height: 250.h,
               child: PageView.builder(
                 controller: _pageController,
-                itemCount: displayAds.length * 2000,
-                // A single ad must not be swipeable: the repeated pages show
-                // the same picture and read as a duplicate image.
+                // Infinite carousel using modulo indexing; no itemCount needed.
                 physics: displayAds.length > 1 ? null : const NeverScrollableScrollPhysics(),
                 onPageChanged: (index) {
                   setState(() {

@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

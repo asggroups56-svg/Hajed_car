@@ -11,31 +11,16 @@ ThemeData appThemeData(BuildContext context) {
     visualDensity: VisualDensity.adaptivePlatformDensity,
     useMaterial3: false,
     hintColor: AppColor.hintColor(context),
-    brightness: AppTheme.getByTheme(
-      context,
-      light: Brightness.light,
-      dark: Brightness.dark,
-    ),
-    buttonTheme: ButtonThemeData(
-      buttonColor: AppColor.primaryColor(context),
-      alignedDropdown: true,
-    ),
-    bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: AppColor.secondAppColor(context),
-    ),
+    brightness: AppTheme.getByTheme(context, light: Brightness.light, dark: Brightness.dark),
+    buttonTheme: ButtonThemeData(),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: AppColor.secondAppColor(context)),
     cardColor: AppColor.cardColor(context),
-    dialogTheme: DialogThemeData(
-      backgroundColor: AppColor.cardColor(context),
-    ),
+    dialogTheme: DialogThemeData(backgroundColor: AppColor.cardColor(context)),
     colorScheme: ColorScheme.fromSwatch().copyWith(
       primary: AppColor.primaryColor(context),
       secondary: AppColor.secondAppColor(context),
       surface: AppColor.scaffoldColor(context),
-      brightness: AppTheme.getByTheme(
-        context,
-        light: Brightness.light,
-        dark: Brightness.dark,
-      ),
+      brightness: AppTheme.getByTheme(context, light: Brightness.light, dark: Brightness.dark),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: AppColor.secondAppColor(context),
@@ -46,9 +31,7 @@ ThemeData appThemeData(BuildContext context) {
     ),
     scaffoldBackgroundColor: AppColor.scaffoldColor(context),
     fontFamily: context.fontFamily(),
-    textSelectionTheme: TextSelectionThemeData(
-      cursorColor: AppColor.primaryColor(context),
-    ),
+    textSelectionTheme: TextSelectionThemeData(cursorColor: AppColor.primaryColor(context)),
     platform: TargetPlatform.iOS,
   );
 }

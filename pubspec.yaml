@@ -72,8 +72,8 @@ dependencies:
   play_install_referrer: ^0.5.0
   # Official Play Core in-app updates — the only reliable way to detect a new
   # version on Google Play (the store page no longer exposes the version).
-  in_app_update: ^4.2.5
   # pay: ^3.3.0
+  in_app_update: ^5.0.0
 dev_dependencies:
   flutter_launcher_icons: ^0.13.1
   flutter_test:
