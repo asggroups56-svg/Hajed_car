@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:car/core/custom_widgets/custom_image/custom_network_image.dart';
 import 'package:car/core/custom_widgets/custom_sar_text.dart';
 import 'package:car/core/localization/app_locale_keys.dart';
@@ -5,12 +7,14 @@ import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
 import 'package:car/features/admin/data/model/cars_response_model.dart';
 import 'package:car/features/agent/presentation/screens/widget/spec_chip_widget.dart';
+import 'package:car/features/cart/presentation/view/cubit/cart_cubit.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 
-class ReservedCarCard extends StatelessWidget {
+class ReservedCarCard extends StatefulWidget {
   final CarModel car;
   final VoidCallback onCancelTap;
   final VoidCallback onDetailsTap;
@@ -20,8 +24,62 @@ class ReservedCarCard extends StatelessWidget {
     required this.onCancelTap,
     required this.onDetailsTap,
   });
+
+  @override
+  State<ReservedCarCard> createState() => _ReservedCarCardState();
+}
+
+class _ReservedCarCardState extends State<ReservedCarCard> {
+  Timer? _countdownTimer;
+  Duration? _remainingTime;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateRemainingTime();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      _updateRemainingTime();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant ReservedCarCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _updateRemainingTime();
+  }
+
+  void _updateRemainingTime() {
+    if (!mounted) return;
+    final expiry = context.read<CartCubit>().expiryTimeFor(widget.car.itemCode);
+    final remaining = expiry?.difference(DateTime.now());
+    final updatedRemaining = remaining == null
+        ? null
+        : remaining.isNegative
+        ? Duration.zero
+        : remaining;
+    if (_remainingTime != updatedRemaining) {
+      setState(() => _remainingTime = updatedRemaining);
+    }
+  }
+
+  String _formatDuration(Duration duration) {
+    final hours = duration.inHours.toString().padLeft(2, '0');
+    final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
+    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+    return '$hours:$minutes:$seconds';
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final car = widget.car;
+    final onCancelTap = widget.onCancelTap;
+    final onDetailsTap = widget.onDetailsTap;
     final carName = car.itemName ?? AppLocaleKey.agentUnnamedCar.tr();
     final price = car.costPrice ?? 0.0;
     final advancedAmount = car.ADVANCED_AMOUNT != null
@@ -31,7 +89,6 @@ class ReservedCarCard extends StatelessWidget {
     final year = car.makeYear != null ? car.makeYear.toString() : '—';
     final color = car.bodyColor ?? '—';
     final lpoNo = car.lpoNo ?? '';
-    final storeCode = car.storeCode ?? '';
 
     return Container(
       margin: EdgeInsets.only(bottom: 14.h),
@@ -94,6 +151,38 @@ class ReservedCarCard extends StatelessWidget {
               ],
             ),
 
+            if (_remainingTime != null) ...[
+              Gap(12.h),
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: Colors.orange.withValues(alpha: 0.25)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.timer_outlined, size: 18.sp, color: Colors.orange.shade800),
+                    Gap(8.w),
+                    Expanded(
+                      child: Text(
+                        AppLocaleKey.reservationDuration.tr(),
+                        style: AppTextStyle.bodySmall(
+                          context,
+                        ).copyWith(color: Colors.orange.shade900, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    Text(
+                      _formatDuration(_remainingTime!),
+                      style: AppTextStyle.bodyMedium(
+                        context,
+                      ).copyWith(color: Colors.orange.shade900, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             Gap(12.h),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

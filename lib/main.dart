@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -18,8 +17,8 @@ void main() async {
   } catch (_) {
     AppConfig.init(
       appFlavor: AppFlavor.dev,
-      appBaseUrl: 'https://delta-asg.com:54513/',
-      appBaseImage: 'https://delta-asg.com:54513/MyVirtualDir/',
+      appBaseUrl: 'https://delta-asg.com:54510/',
+      appBaseImage: 'https://delta-asg.com:54510/MyVirtualDir/',
     );
   }
   await SystemChrome.setPreferredOrientations([

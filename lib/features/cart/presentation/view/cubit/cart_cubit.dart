@@ -17,6 +17,7 @@ class CartCubit extends Cubit<CartState> {
   final HomeRepo homeRepo;
   late final CartReservationService _reservationService;
   bool _isAgentBookings = false;
+  int _loadRequestId = 0;
 
   CartCubit({required this.adminRepo, required this.homeRepo}) : super(CartState.initial()) {
     _reservationService = CartReservationService(homeRepo: homeRepo);
@@ -26,6 +27,10 @@ class CartCubit extends Cubit<CartState> {
   // ─── Load reserved cars from API (carstatus=2, CUSTOMER_NO=userCode) ────
 
   Future<void> loadReservedCars({bool isAgent = false}) async {
+    final requestId = ++_loadRequestId;
+    if (_isAgentBookings != isAgent) {
+      _reservationService.disposeAll();
+    }
     _isAgentBookings = isAgent;
     if (HiveMethods.isGuest()) {
       emit(state.copyWith(isLoading: false, reservedCars: []));
@@ -47,9 +52,11 @@ class CartCubit extends Cubit<CartState> {
 
     result.fold(
       (failure) {
+        if (requestId != _loadRequestId || isClosed) return;
         emit(state.copyWith(isLoading: false, errorMessage: failure.errMessage));
       },
       (carsModel) {
+        if (requestId != _loadRequestId || isClosed) return;
         final cars = carsModel.data;
         _scheduleAllTimers(cars);
         emit(state.copyWith(isLoading: false, reservedCars: cars));
@@ -110,7 +117,7 @@ class CartCubit extends Cubit<CartState> {
     );
 
     // Stop the auto-cancel timer for this car.
-    _reservationService.cancelTimer({'itemCode': car.itemCode});
+    _reservationService.cancelTimer({'itemCode': car.itemCode}, isAgent: _isAgentBookings);
 
     // Refresh from API (clear the cancellationMessage so it fires only once).
     if (!isClosed) unawaited(loadReservedCars(isAgent: _isAgentBookings));
@@ -119,7 +126,10 @@ class CartCubit extends Cubit<CartState> {
   // ─── Remove locally only (no endpoint – e.g., after auto-cancel) ─────────
 
   void removeFromCart(admin.CarModel car) {
-    _reservationService.cancelTimer({'itemCode': car.itemCode, 'name': car.itemName});
+    _reservationService.cancelTimer({
+      'itemCode': car.itemCode,
+      'name': car.itemName,
+    }, isAgent: _isAgentBookings);
 
     // Refresh the reserved-cars list from API.
     unawaited(loadReservedCars(isAgent: _isAgentBookings));
@@ -132,8 +142,18 @@ class CartCubit extends Cubit<CartState> {
     emit(CartState.initial());
   }
 
-  void rememberReservationStart(admin.CarModel car, {DateTime? reservedAt}) {
-    _reservationService.rememberReservationStart(car, reservedAt: reservedAt);
+  void rememberReservationStart(
+    admin.CarModel car, {
+    DateTime? reservedAt,
+    bool isAgent = false,
+    Duration? reservationWindow,
+  }) {
+    _reservationService.rememberReservationStart(
+      car: car,
+      reservedAt: reservedAt,
+      isAgent: isAgent,
+      reservationWindow: reservationWindow,
+    );
   }
 
   // ─── Restore timers after app restart ────────────────────────────────────
@@ -160,7 +180,11 @@ class CartCubit extends Cubit<CartState> {
 
   void _scheduleAllTimers(List<admin.CarModel> cars) {
     for (final car in cars) {
-      _reservationService.scheduleExpiryForModel(car: car, onExpired: () => _onItemExpired(car));
+      _reservationService.scheduleExpiryForModel(
+        car: car,
+        onExpired: () => _onItemExpired(car),
+        isAgent: _isAgentBookings,
+      );
     }
   }
 

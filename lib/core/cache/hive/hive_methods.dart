@@ -337,16 +337,38 @@ class HiveMethods {
     _box.put('userCode', userCode);
   }
 
-  static String? getReservationStartedAt(String itemCode) {
-    return _box.get('reservationStartedAt_$itemCode');
+  static String? getReservationStartedAt(String itemCode, {bool isAgent = false}) {
+    final scope = isAgent ? 'agent_' : '';
+    return _box.get('reservationStartedAt_$scope$itemCode');
   }
 
-  static void updateReservationStartedAt(String itemCode, DateTime startedAt) {
-    _box.put('reservationStartedAt_$itemCode', startedAt.toIso8601String());
+  static void updateReservationStartedAt(
+    String itemCode,
+    DateTime startedAt, {
+    bool isAgent = false,
+  }) {
+    final scope = isAgent ? 'agent_' : '';
+    _box.put('reservationStartedAt_$scope$itemCode', startedAt.toIso8601String());
   }
 
-  static void clearReservationStartedAt(String itemCode) {
-    _box.delete('reservationStartedAt_$itemCode');
+  static String? getReservationExpiresAt(String itemCode, {bool isAgent = false}) {
+    final scope = isAgent ? 'agent_' : '';
+    return _box.get('reservationExpiresAt_$scope$itemCode');
+  }
+
+  static void updateReservationExpiresAt(
+    String itemCode,
+    DateTime expiresAt, {
+    bool isAgent = false,
+  }) {
+    final scope = isAgent ? 'agent_' : '';
+    _box.put('reservationExpiresAt_$scope$itemCode', expiresAt.toIso8601String());
+  }
+
+  static void clearReservationStartedAt(String itemCode, {bool isAgent = false}) {
+    final scope = isAgent ? 'agent_' : '';
+    _box.delete('reservationStartedAt_$scope$itemCode');
+    _box.delete('reservationExpiresAt_$scope$itemCode');
   }
 
   static void updateVatNumber(String vatNumber) {

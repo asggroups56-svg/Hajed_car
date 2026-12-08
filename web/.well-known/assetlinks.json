@@ -7,7 +7,30 @@
       "sha256_cert_fingerprints": [
         "D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:B3:14:C0:5A:4C:15:4C:21",
         "63:00:6F:29:99:5A:FB:BD:65:18:29:5C:9C:75:AB:AE:8A:E5:96:43:D3:57:A6:AE:79:5B:08:87:4E:48:88:08",
-        "D7:DD:8C:83:8C:E2:4F:BC:64:B7:AF:0C:F1:C6:D1:F2:DE:EB:29:11:B4:69:C3:A0:5E:9B:36:E9:B8:EF:6C:D6"
+        "D7:DD:8C:83:8C:E2:4F:BC:64:B7:AF:0C:F1:C6:D1:F2:DE:EB:29:11:B4:69:C3:A0:5E:9B:36:E9:B8:EF:6C:D6",
+        "D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:31:4C:05:A4:C1:54:C2:1B"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.Hajed.car.dev",
+      "sha256_cert_fingerprints": [
+        "63:00:6F:29:99:5A:FB:BD:65:18:29:5C:9C:75:AB:AE:8A:E5:96:43:D3:57:A6:AE:79:5B:08:87:4E:48:88:08",
+        "D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:31:4C:05:A4:C1:54:C2:1B"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.Hajed.car.testing",
+      "sha256_cert_fingerprints": [
+        "63:00:6F:29:99:5A:FB:BD:65:18:29:5C:9C:75:AB:AE:8A:E5:96:43:D3:57:A6:AE:79:5B:08:87:4E:48:88:08",
+        "D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:31:4C:05:A4:C1:54:C2:1B"
       ]
     }
   }

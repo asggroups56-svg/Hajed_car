@@ -18,8 +18,8 @@ const List<ReservationTermItem> kCarReservationTermsBilingual = [
     en: '1- The paid amount is non-refundable to the guest under any circumstances in case of cancellation.',
   ),
   ReservationTermItem(
-    ar: '2- عند الحجز، تكون شركة هاجد بن وزير المطيري واولادة للتجارة ملزمة بتثبيت سعر السيارة طوال فترة الحجز، وهي (24) ساعة، أو حتى وقت التسليم.',
-    en: '2- Upon reservation, Majid Bin Wazir & Sons is obligated to lock in the car price throughout the reservation period, which is (24) hours, or until the delivery time.',
+    ar: '2- عند الحجز، تكون شركة هاجد بن وزير المطيري واولادة للتجارة ملزمة بتثبيت سعر السيارة طوال فترة الحجز، وهي (3) دقائق، أو حتى وقت التسليم.',
+    en: '2- Upon reservation, Majid Bin Wazir & Sons is obligated to lock in the car price throughout the reservation period, which is (3) minutes, or until the delivery time.',
   ),
   ReservationTermItem(
     ar: '3- مدة التسليم ثلاثة أيام عمل رسمية، تبدأ من اليوم التالي لسداد الضيف كامل مبلغ السيارة نقداً، ويُضاف يومان في حال السداد بشيك أو حوالة.',

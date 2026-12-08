@@ -90,7 +90,7 @@ class _CartItemWidgetState extends State<CartItemWidget> with SingleTickerProvid
     final double price = basePrice * (1 + vatPercentage / 100) + plates;
     final String lpoNo = widget.car.lpoNo ?? '';
     final bool isAboutToExpire =
-        _remainingTime > Duration.zero && _remainingTime <= const Duration(hours: 1);
+        _remainingTime > Duration.zero && _remainingTime <= const Duration(minutes: 1);
     final String priceFormatted = price
         .toStringAsFixed(0)
         .replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');

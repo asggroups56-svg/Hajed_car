@@ -20,6 +20,7 @@ import 'package:car/features/agent/presentation/screens/widget/customer_dropdown
 import 'package:car/features/agent/presentation/screens/widget/icon_btn_widget.dart';
 import 'package:car/features/agent/presentation/screens/widget/quote_builder_dialog.dart';
 import 'package:car/features/cars/presentation/widget/reservation_terms_checkbox_widget.dart';
+import 'package:car/features/cart/presentation/view/cubit/cart_cubit.dart';
 import 'package:car/features/home/data/model/add_booking_permission_model.dart';
 import 'package:car/features/home/data/model/send_whatsapp_model.dart';
 import 'package:car/features/home/presentation/cubit/home_cubit.dart';
@@ -97,6 +98,11 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
         final status = state.addBookingPermissionResponseModel;
         if (status.isSuccess && status.data?.success == true) {
           setState(() => _isLoading = false);
+          context.read<CartCubit>().rememberReservationStart(
+            widget.car.toCarModel(),
+            isAgent: true,
+            reservationWindow: _reservationDurationFor(_pendingReservationType),
+          );
           // The booking is complete: notify the customer on WhatsApp, then
           // leave the screen.
           _sendBookingWhatsApp(status.data?.lpoNo ?? '');
@@ -360,8 +366,11 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
     );
   }
 
+  Duration _reservationDurationFor(int reservationType) {
+    return reservationType == 2 ? const Duration(days: 3) : const Duration(hours: 12);
+  }
+
   void _showReserveDialog() {
-    final nameController = TextEditingController();
     final phoneController = TextEditingController();
     final depositController = TextEditingController(text: '0');
     final notesController = TextEditingController();
@@ -371,7 +380,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
     CustomerModel? selectedCustomer;
     bool isCustomerDropdownOpen = false;
     bool isTermsAccepted = false;
-    int reservationType = 0; // 0: فرد (١٢ ساعة), 1: معرض (١٢ ساعة), 2: بنك (٣ أيام)
+    int reservationType = 0; // 0: فرد (12 ساعة), 1: معرض (12 ساعة), 2: بنك (3 أيام)
     context.read<AgentCubit>().getCustomer(null);
     showModalBottomSheet(
       context: context,
@@ -514,7 +523,6 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                   setModalState(() {
                                     selectedCustomer = c;
                                     isCustomerDropdownOpen = false;
-                                    nameController.text = c.customerName ?? '';
                                     phoneController.text = c.tel1 ?? '';
                                     final custNameLower = (c.customerName ?? '').toLowerCase();
                                     final typeLower = (c.customerTypeName ?? '').toLowerCase();
@@ -589,27 +597,6 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                     ),
                                   ],
                                 ),
-                              ),
-                              Gap(16.h),
-                              CustomFormField(
-                                controller: nameController,
-                                hintText: isArabic
-                                    ? 'الاسم بالكامل للعميل / المندوب'
-                                    : 'Customer / Representative Name',
-                                radius: 12.r,
-                                keyboardType: TextInputType.name,
-                                prefixIcon: Icon(
-                                  Icons.person_outline_rounded,
-                                  color: AppColor.hintColor(dialogContext),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.trim().isEmpty) {
-                                    return isArabic
-                                        ? 'برجاء إدخال اسم العميل أو المندوب'
-                                        : 'Please enter name';
-                                  }
-                                  return null;
-                                },
                               ),
                               Gap(16.h),
                               CustomFormField(
@@ -743,13 +730,12 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                           return;
                                         }
                                         if (formKey.currentState!.validate()) {
-                                          final name = nameController.text.trim();
                                           final phone = phoneController.text.trim();
                                           final deposit =
                                               double.tryParse(depositController.text.trim()) ?? 0.0;
                                           Navigator.pop(dialogContext);
                                           _submitReservation(
-                                            customerName: name,
+                                            customerName: selectedCustomer?.customerName ?? '',
                                             customerPhone: phone,
                                             depositAmount: deposit,
                                             customerNo: selectedCustomer?.customerNo,
@@ -798,9 +784,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
 
     final now = DateTime.now();
     final todayStr = DateFormat('yyyy-MM-dd', 'en').format(now);
-    final DateTime expiryDateTime = (reservationType == 2)
-        ? now.add(const Duration(days: 3))
-        : now.add(const Duration(hours: 12));
+    final DateTime expiryDateTime = now.add(_reservationDurationFor(reservationType));
     final futureDateStr = DateFormat('yyyy-MM-dd', 'en').format(expiryDateTime);
 
     final itemCode = widget.car.itemCode;

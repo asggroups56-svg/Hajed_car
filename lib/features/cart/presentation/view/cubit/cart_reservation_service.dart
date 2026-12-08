@@ -15,7 +15,8 @@ class CartReservationService {
 
   CartReservationService({required this.homeRepo});
 
-  static const Duration reservationWindow = Duration(hours: 24);
+  static const Duration customerReservationWindow = Duration(minutes: 3);
+  static const Duration agentReservationWindow = Duration(hours: 12);
 
   // key → itemCode, value → active timer
   final Map<String, Timer> _timers = {};
@@ -38,11 +39,23 @@ class CartReservationService {
   DateTime? expiryTimeFor(String itemCode) => _expiryTimes[itemCode];
 
   /// Remember the first reservation timestamp for [car].
-  void rememberReservationStart(CarModel car, {DateTime? reservedAt}) {
+  void rememberReservationStart({
+    required CarModel car,
+    DateTime? reservedAt,
+    bool isAgent = false,
+    Duration? reservationWindow,
+  }) {
     final String key = car.itemCode ?? car.hashCode.toString();
     final DateTime startTime = reservedAt ?? DateTime.now();
-    _reservationStarts[key] = startTime;
-    HiveMethods.updateReservationStartedAt(key, startTime);
+    _reservationStarts[_reservationStartKey(key, isAgent)] = startTime;
+    HiveMethods.updateReservationStartedAt(key, startTime, isAgent: isAgent);
+    if (isAgent && reservationWindow != null) {
+      HiveMethods.updateReservationExpiresAt(
+        key,
+        startTime.add(reservationWindow),
+        isAgent: true,
+      );
+    }
   }
 
   /// Schedule auto-cancellation for [car] using the typed [CarModel] directly.
@@ -53,32 +66,40 @@ class CartReservationService {
     required CarModel car,
     required VoidCallback onExpired,
     DateTime? reservedAt,
+    bool isAgent = false,
   }) {
     final String key = car.itemCode ?? car.hashCode.toString();
+    final String startKey = _reservationStartKey(key, isAgent);
 
     // Cancel any existing timer for the same item (idempotent).
     _timers[key]?.cancel();
     _reminderTimers[key]?.cancel();
 
-    final DateTime? storedStart = _reservationStarts[key] ?? _readStoredStartTime(key);
+    final DateTime? storedStart =
+        _reservationStarts[startKey] ?? _readStoredStartTime(key, isAgent: isAgent);
     final DateTime from = reservedAt ?? storedStart ?? DateTime.now();
     if (storedStart == null) {
-      _reservationStarts[key] = from;
-      HiveMethods.updateReservationStartedAt(key, from);
+      _reservationStarts[startKey] = from;
+      HiveMethods.updateReservationStartedAt(key, from, isAgent: isAgent);
     }
 
-    final DateTime expiryTime = from.add(reservationWindow);
+    final reservationWindow = isAgent ? agentReservationWindow : customerReservationWindow;
+    final DateTime expiryTime =
+        (isAgent ? _readStoredExpiryTime(key) : null) ?? from.add(reservationWindow);
     final Duration remaining = expiryTime.difference(DateTime.now());
 
     _expiryTimes[key] = expiryTime;
 
     if (remaining <= Duration.zero) {
       // Already expired – fire immediately (async so we don't block callers).
-      Future.microtask(() => _doCancelModel(car: car, onExpired: onExpired));
+      Future.microtask(() => _doCancelModel(car: car, onExpired: onExpired, isAgent: isAgent));
       return;
     }
 
-    _timers[key] = Timer(remaining, () => _doCancelModel(car: car, onExpired: onExpired));
+    _timers[key] = Timer(
+      remaining,
+      () => _doCancelModel(car: car, onExpired: onExpired, isAgent: isAgent),
+    );
 
     if (kDebugMode) {
       debugPrint(
@@ -89,7 +110,7 @@ class CartReservationService {
   }
 
   /// Cancel a pending timer without calling the endpoint.
-  void cancelTimer(Map<String, dynamic> car) {
+  void cancelTimer(Map<String, dynamic> car, {bool isAgent = false}) {
     final String key =
         car['itemCode']?.toString() ?? car['name']?.toString() ?? car.hashCode.toString();
     _timers[key]?.cancel();
@@ -97,9 +118,9 @@ class CartReservationService {
     _timers.remove(key);
     _reminderTimers.remove(key);
     _expiryTimes.remove(key);
-    _reservationStarts.remove(key);
+    _reservationStarts.remove(_reservationStartKey(key, isAgent));
     _reminderSent.remove(key);
-    HiveMethods.clearReservationStartedAt(key);
+    HiveMethods.clearReservationStartedAt(key, isAgent: isAgent);
   }
 
   /// Cancel all pending timers (e.g., on logout / clear cart).
@@ -116,20 +137,33 @@ class CartReservationService {
 
   // ─── Private ─────────────────────────────────────────────────────────────
 
-  DateTime? _readStoredStartTime(String key) {
-    final String? stored = HiveMethods.getReservationStartedAt(key);
+  String _reservationStartKey(String itemCode, bool isAgent) =>
+      isAgent ? 'agent:$itemCode' : itemCode;
+
+  DateTime? _readStoredStartTime(String key, {required bool isAgent}) {
+    final String? stored = HiveMethods.getReservationStartedAt(key, isAgent: isAgent);
     if (stored == null || stored.isEmpty) return null;
     return DateTime.tryParse(stored);
   }
 
-  Future<void> _doCancelModel({required CarModel car, required VoidCallback onExpired}) async {
+  DateTime? _readStoredExpiryTime(String key) {
+    final String? stored = HiveMethods.getReservationExpiresAt(key, isAgent: true);
+    if (stored == null || stored.isEmpty) return null;
+    return DateTime.tryParse(stored);
+  }
+
+  Future<void> _doCancelModel({
+    required CarModel car,
+    required VoidCallback onExpired,
+    required bool isAgent,
+  }) async {
     final String key = car.itemCode ?? car.hashCode.toString();
     _timers.remove(key);
     _reminderTimers.remove(key);
     _expiryTimes.remove(key);
-    _reservationStarts.remove(key);
+    _reservationStarts.remove(_reservationStartKey(key, isAgent));
     _reminderSent.remove(key);
-    HiveMethods.clearReservationStartedAt(key);
+    HiveMethods.clearReservationStartedAt(key, isAgent: isAgent);
 
     final model = CancelReservedCarModel(
       lpoNo: car.lpoNo ?? '',
