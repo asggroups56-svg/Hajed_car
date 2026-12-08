@@ -17,9 +17,28 @@ subprojects {
 }
 
 subprojects {
+    plugins.withId("com.android.library") {
+        extensions.configure<
+            com.android.build.api.variant.AndroidComponentsExtension<
+                com.android.build.api.dsl.LibraryExtension,
+                com.android.build.api.variant.LibraryVariantBuilder,
+                com.android.build.api.variant.LibraryVariant
+            >
+        >("androidComponents") {
+            finalizeDsl { extension ->
+                val compileSdk = extension.compileSdk
+                if (compileSdk == null || compileSdk < 34) {
+                    extension.compileSdk = 36
+                }
+            }
+        }
+    }
+}
+
+subprojects {
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-        kotlinOptions {
-            jvmTarget = "17"
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
     }
 }

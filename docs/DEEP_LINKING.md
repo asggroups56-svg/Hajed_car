@@ -110,23 +110,19 @@ Google Play App Signing:
 3. Use that value for installs from Google Play. Use the upload-key fingerprint
    for direct/sideloaded release builds.
 
-The repository file contains every fingerprint this project has used:
+The repository lists the existing server fingerprints plus the fingerprint
+reported by the installed production package:
 
 | Key | SHA-256 |
 | --- | --- |
-| Play App Signing (confirm in Play Console) | `2B:AE:22:A6:2C:D3:04:75:6D:32:82:06:78:ED:21:D3:97:4D:48:1B:CD:42:55:A4:07:BE:12:56:79:27:05:23` |
-| Upload/release (`key.jks`, alias `upload`) | `D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:31:4C:05:A4:C1:54:C2:1B` |
-| Older upload key still present in the live file | `D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:B3:14:C0:5A:4C:15:4C:21` |
-| Debug (`~/.android/debug.keystore`) | `63:00:6F:29:99:5A:FB:BD:65:18:29:5C:9C:75:AB:AE:8A:E5:96:43:D3:57:A6:AE:79:5B:08:87:4E:48:88:08` |
+| Existing certificate 1 | `D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:B3:14:C0:5A:4C:15:4C:21` |
+| Existing certificate 2 | `63:00:6F:29:99:5A:FB:BD:65:18:29:5C:9C:75:AB:AE:8A:E5:96:43:D3:57:A6:AE:79:5B:08:87:4E:48:88:08` |
+| Installed package (`com.Hajed.car`) | `D7:DD:8C:83:8C:E2:4F:BC:64:B7:AF:0C:F1:C6:D1:F2:DE:EB:29:11:B4:69:C3:A0:5E:9B:36:E9:B8:EF:6C:D6` |
 
-> **Important:** the file in the repository is correct, but the live file at
-> `https://delta-asg.com/.well-known/assetlinks.json` (checked 2026-11-24) only
-> lists `com.Hajed.car` with the **older** upload key. Release/Play builds do
-> not verify against that file. Re-deploy the repository file, then re-verify
-> with `adb shell pm verify-app-links --re-verify com.Hajed.car`.
-
-Add the Play App Signing SHA-256 if it is different; Play-installed builds are
-signed with that key, not with the upload key.
+Confirm that the Play-installed build's fingerprint matches the **App signing
+key certificate** in Play Console. The live `assetlinks.json` checked on
+2026-12-06 still has only the first two fingerprints; deploy the repository
+file and re-verify the domain.
 
 ### 3.2 Host the file
 
@@ -137,8 +133,9 @@ https://delta-asg.com/.well-known/assetlinks.json
 ```
 
 - HTTPS, no redirects, `Content-Type: application/json`.
-- Include every published package name: `com.Hajed.car` (prod),
-  `com.Hajed.car.dev` (dev), `com.Hajed.car.testing` (staging).
+- The repository currently lists only `com.Hajed.car` (prod). If you test or
+  publish `com.Hajed.car.dev` or `com.Hajed.car.testing`, add separate
+  statements for those package ids and their signing fingerprints.
 
 Verify the server from outside:
 
@@ -146,7 +143,7 @@ Verify the server from outside:
 curl -sSI https://delta-asg.com/.well-known/assetlinks.json
 # 200, application/json, no Location header
 curl -sS https://delta-asg.com/.well-known/assetlinks.json
-# body must contain all packages and the current upload key
+# body must contain the production package and its Play App Signing fingerprint
 ```
 
 Then on the device:
@@ -217,24 +214,14 @@ to `/deep-links` because ASP.NET Core's default file provider hides
 dot-prefixed directories. If URL Rewrite is unavailable, use
 [`deploy/aspnet/DeepLinkEndpoints.cs`](../deploy/aspnet/DeepLinkEndpoints.cs).
 
-**Checked 2026-11-25:** the live `/.well-known/*` files return `200`, but
-`https://delta-asg.com/car/2531` and `https://delta-asg.com/car/` still return
-`404` with an empty body. That is exactly the **black/blank page** users see in
-the browser when the app is not installed (and, on Android, when App Links are
-not verified the same 404 is what they land on). Deploy `wwwroot/car/index.html`
-and the `/car` rewrite (or the ASP.NET endpoints) before shipping.
-
-The live `assetlinks.json` is also stale (checked 2026-11-25): it only lists
-`com.Hajed.car` with the old upload + debug keys, so a Play-signed release does
-not verify App Links and the https link opens the browser instead of the app.
-Re-run the deploy script to publish the repository file (Play App Signing key +
-`com.Hajed.car`, `com.Hajed.car.testing`, `com.Hajed.car.dev`), then re-verify:
-
-```powershell
-.\deploy\iis\deploy-deep-links.ps1 `
-  -SiteRoot 'C:\inetpub\wwwroot' `
-  -RepoRoot 'C:\path\to\Hajed_car'
-```
+**Checked 2026-12-06:** the live `/.well-known/*` files return `200`, but
+`https://delta-asg.com/car/608050202?frommakeyear=2026&color_code=104` returns
+`404`. The live `assetlinks.json` also does not contain the production
+fingerprint configured in this repository. Deploy both the fallback route and
+the corrected asset links using
+[`deploy/iis/deploy-deep-links.ps1`](../deploy/iis/deploy-deep-links.ps1), then
+re-verify the domain. Until the server files/rules are deployed, the 404 and
+browser-only behavior will remain regardless of app-side changes.
 
 The script now copies the three files **and** merges the rewrite rules into the
 existing `web.config` (backup first); pass `-SkipWebConfig` to only copy files.
@@ -434,8 +421,9 @@ not exist, an i18n message appears and the Back to Home action is available.
    adb shell pm get-app-links com.Hajed.car
    ```
    If it says `none` / `unverified`, the live `assetlinks.json` is missing the
-   signing key. Re-deploy the repository file and re-verify. (Even unverified,
-   the `/car` fallback page now opens the app through `intent://`.)
+   signing key. Re-deploy the repository file and re-verify. Even before App
+   Links verifies, the deployed `/car` fallback page attempts to open the app
+   through `intent://`.
 3. Confirm the installed package is listed. Dev builds are
    `com.Hajed.car.dev`, staging is `com.Hajed.car.testing`; the live file must
    contain a statement for the exact package.

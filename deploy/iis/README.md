@@ -1,26 +1,29 @@
 # Serving App Links / Universal Links on `delta-asg.com` (IIS + ASP.NET Core)
 
-## Current live state (checked 2026-11-25)
+## Current live state (checked 2026-12-06)
 
 | URL | Result |
 | --- | --- |
 | `https://delta-asg.com/.well-known/assetlinks.json` | `200 application/json` |
 | `https://delta-asg.com/.well-known/apple-app-site-association` | `200 application/json` |
 | `https://delta-asg.com/car/2531` | **`404`, empty body** |
-| `https://delta-asg.com/car/index.html` | **`404`** |
+| `https://delta-asg.com/car/` | **`404`** |
 | `https://delta-asg.com/deep-links/assetlinks.json` | `404` (not used on this server) |
 
-So the verification files are already deployed correctly. **Only the `/car/<id>`
-fallback page is missing**, which is why the browser shows a blank page and
-never reaches the store redirect.
+The car fallback page and route are missing, so users see a 404 and never reach
+the app/store fallback. The live Android statement also does not contain the
+fingerprint currently configured in this repository.
 
-Google's view of the live file already contains:
+The live Android statement currently contains:
 
 - `com.Hajed.car` + `D0:EB:...:B3:14:C0:5A:4C:15:4C:21`
 - `com.Hajed.car` + `63:00:6F:...` (debug key)
 
-It does **not** contain the Play App Signing key or the `.testing` / `.dev`
-packages. Add them if you install Play builds or the other flavors.
+It does **not** contain the installed package's `D7:DD:...:EF:6C:D6`
+fingerprint. The repository now retains both existing fingerprints and adds
+the installed package fingerprint. Confirm the latter against Play Console →
+*App integrity* → *App signing key certificate* if the installed app came from
+Google Play.
 
 ---
 
@@ -39,9 +42,9 @@ New-Item -ItemType Directory -Force "$wwwroot\car" | Out-Null
 Copy-Item "$repoWeb\car\index.html" "$wwwroot\car\index.html" -Force
 ```
 
-Before copying, set the real App Store id in `web/car/index.html`
-(`APP_STORE_URL`, currently `id000000000`). The Android link already uses
-`com.Hajed.car` and adds `referrer=car_id=<id>`.
+`web/car/index.html` already uses the configured App Store id and Android
+package. The Android store link includes `referrer=car_id=<id>` so the app can
+restore the car after installation.
 
 ### 2. Route `/car/<id>` to that file
 
@@ -91,9 +94,20 @@ site root, and that no rule above yours routes everything to the app.
 
 ---
 
-## Full deployment (only if you redo `.well-known`)
+## Deploy the complete fix
 
-The `:443` site is ASP.NET Core. Files live under `wwwroot`:
+Run the deployment script on the web server (or a machine with write access to
+the site's physical path). It copies the repository's asset links, AASA and
+car fallback page, then merges the IIS rewrites without replacing the existing
+`web.config`:
+
+```powershell
+.\deploy\iis\deploy-deep-links.ps1 `
+  -SiteRoot 'C:\inetpub\wwwroot' `
+  -RepoRoot 'C:\path\to\Hajed_car'
+```
+
+The `:443` site is ASP.NET Core. The script deploys the files under `wwwroot`:
 
 ```
 <site root>\
@@ -106,25 +120,37 @@ The `:443` site is ASP.NET Core. Files live under `wwwroot`:
         └── index.html
 ```
 
-The live server already serves `.well-known` (do not break it). If you redo it
-from scratch and ASP.NET Core hides the dot-directory, use the alternative in
-`web.config.merge.xml` (rewrite `.well-known/*` to `/deep-links/*`), or add
-explicit endpoints — see `../aspnet/DeepLinkEndpoints.cs`.
+The script rewrites `/.well-known/*` to `/deep-links/*` because ASP.NET Core
+may hide dot-prefixed directories. It also maps `/car` and `/car/<id>` to
+`/car/index.html`, preserving the original URL so the page can read the id.
 
 ### Fingerprints
 
-`web/.well-known/assetlinks.json` contains:
+`web/.well-known/assetlinks.json` lists all three observed certificates for
+the production package so existing installs remain supported:
 
 | Key | SHA-256 |
 | --- | --- |
-| Play App Signing (confirm in Play Console) | `2B:AE:22:A6:2C:D3:04:75:6D:32:82:06:78:ED:21:D3:97:4D:48:1B:CD:42:55:A4:07:BE:12:56:79:27:05:23` |
-| Upload (live server value) | `D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:B3:14:C0:5A:4C:15:4C:21` |
-| Upload (`key.jks`, alias `upload`) | `D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:31:4C:05:A4:C1:54:C2:1B` |
-| Debug (`~/.android/debug.keystore`) | `63:00:6F:29:99:5A:FB:BD:65:18:29:5C:9C:75:AB:AE:8A:E5:96:43:D3:57:A6:AE:79:5B:08:87:4E:48:88:08` |
+| Existing certificate 1 | `D0:EB:87:2E:AC:AE:3C:FF:90:AF:BB:03:2D:6A:22:3E:A1:54:7D:D1:CE:52:5F:EB:B3:14:C0:5A:4C:15:4C:21` |
+| Existing certificate 2 | `63:00:6F:29:99:5A:FB:BD:65:18:29:5C:9C:75:AB:AE:8A:E5:96:43:D3:57:A6:AE:79:5B:08:87:4E:48:88:08` |
+| Installed package certificate | `D7:DD:8C:83:8C:E2:4F:BC:64:B7:AF:0C:F1:C6:D1:F2:DE:EB:29:11:B4:69:C3:A0:5E:9B:36:E9:B8:EF:6C:D6` |
 
-Play-installed builds are signed with the Play App Signing key, so that
-fingerprint must be present for links to work on Play builds. Get it from Play
-Console → *Test and release* → *App integrity* → *App signing key certificate*.
+Confirm the Play-installed app's fingerprint against Play Console → *Test and
+release* → *App integrity* → *App signing key certificate*. The live server
+still needs the updated repository file deployed.
+
+After deployment, verify both the endpoints and Android domain status:
+
+```bash
+curl -sSI https://delta-asg.com/.well-known/assetlinks.json
+curl -sSI "https://delta-asg.com/car/608050202?frommakeyear=2026&color_code=104"
+adb shell pm verify-app-links --re-verify com.Hajed.car
+adb shell pm get-app-links com.Hajed.car
+```
+
+The car URL must return `200 text/html`; Android should report
+`delta-asg.com: verified`. Reinstall or re-verify the app after the server
+statement is updated.
 
 ## App-side checklist
 

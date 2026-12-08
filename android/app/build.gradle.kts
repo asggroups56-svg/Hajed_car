@@ -1,3 +1,5 @@
+import com.android.build.api.dsl.ApplicationExtension
+
 plugins {
     id("com.android.application")
     id("com.google.gms.google-services")
@@ -6,7 +8,7 @@ plugins {
     id("com.google.firebase.appdistribution")
 }
 
-android {
+extensions.configure<ApplicationExtension>("android") {
     namespace = "com.Hajed.car"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -15,10 +17,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     packaging {
@@ -71,10 +69,9 @@ android {
         create("dev") {
             dimension = "default"
             applicationIdSuffix = ".dev"
-            // Same verified domain as prod. The domain's assetlinks.json
-            // contains a statement for com.Hajed.car.dev, so the dev build
-            // verifies too. Do not install dev and prod on the same device
-            // for link testing (Android would show an app chooser).
+            // Same domain as prod, but assetlinks.json currently lists only
+            // the production package. Add a com.Hajed.car.dev statement there
+            // before testing App Links with this flavor.
             // For full isolation, use a subdomain instead:
             //   manifestPlaceholders["deepLinkHost"] = "dev.delta-asg.com"
             // and publish an assetlinks.json on that subdomain.
@@ -84,8 +81,8 @@ android {
         create("staging") {
             dimension = "default"
             applicationIdSuffix = ".testing"
-            // applicationId is com.Hajed.car.testing, which is also listed in
-            // the domain's assetlinks.json.
+            // applicationId is com.Hajed.car.testing; add a matching
+            // assetlinks.json statement before testing App Links with it.
             manifestPlaceholders["deepLinkHost"] = "delta-asg.com"
             manifestPlaceholders["deepLinkScheme"] = "hajedcar"
         }
@@ -94,6 +91,12 @@ android {
             manifestPlaceholders["deepLinkHost"] = "delta-asg.com"
             manifestPlaceholders["deepLinkScheme"] = "hajedcar"
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
