@@ -139,9 +139,7 @@ class _MainLayoutState extends State<MainLayout> {
                                       ),
                                     )
                                     .length
-                              : (state.selectedBrandId != null
-                                        ? (state.brandCarsStatus.data ?? [])
-                                        : (state.allCarsStatus.data ?? []))
+                              : (state.allCarsStatus.data ?? [])
                                     .where(
                                       (car) =>
                                           car.carStatus == 1 &&
