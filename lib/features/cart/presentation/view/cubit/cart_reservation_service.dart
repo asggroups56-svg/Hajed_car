@@ -15,7 +15,7 @@ class CartReservationService {
 
   CartReservationService({required this.homeRepo});
 
-  static const Duration customerReservationWindow = Duration(minutes: 3);
+  static const Duration customerReservationWindow = Duration(hours: 24);
   static const Duration agentReservationWindow = Duration(hours: 12);
 
   // key → itemCode, value → active timer
