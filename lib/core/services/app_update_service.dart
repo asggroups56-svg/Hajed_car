@@ -123,6 +123,19 @@ class AppUpdateService {
     if (updateInfo == null || !updateInfo.hasUpdate) return;
     if (!context.mounted) return;
 
+    // On Android, trigger Google Play's in-app Immediate Update so the user
+    // updates inside the app without leaving to the Play Store.
+    if (Platform.isAndroid) {
+      try {
+        await play_core.InAppUpdate.performImmediateUpdate();
+        return;
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('[AppUpdateService] Immediate update failed, falling back to dialog: $e');
+        }
+      }
+    }
+
     // Skip if the user already acted on this exact store version.
     final dismissed = _getDismissedVersion();
     if (dismissed != null &&
@@ -131,6 +144,7 @@ class AppUpdateService {
       return;
     }
 
+    if (!context.mounted) return;
     showUpdateDialog(context, updateInfo);
   }
 
@@ -228,7 +242,6 @@ class AppUpdateService {
     for (int i = 0; i < maxLength; i++) {
       final v1 = i < newParts.length ? newParts[i] : 0;
       final v2 = i < currentParts.length ? currentParts[i] : 0;
-
       if (v1 > v2) return true;
       if (v1 < v2) return false;
     }

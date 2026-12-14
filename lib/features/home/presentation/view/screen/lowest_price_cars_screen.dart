@@ -15,9 +15,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 class LowestPriceCarsScreen extends StatelessWidget {
   const LowestPriceCarsScreen({super.key, required this.cars});
-
   final List<GetBrandCarsDataModel> cars;
-
   double _priceOf(GetBrandCarsDataModel car) {
     final value = car.effectivePrice ?? '';
     final normalized = value.replaceAll(',', '').replaceAll(RegExp(r'[^0-9.]'), '');
@@ -28,7 +26,6 @@ class LowestPriceCarsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final sortedCars = List<GetBrandCarsDataModel>.from(cars)
       ..sort((a, b) => _priceOf(a).compareTo(_priceOf(b)));
-
     return Scaffold(
       backgroundColor: AppColor.scaffoldColor(context),
       appBar: CustomAppBar(
