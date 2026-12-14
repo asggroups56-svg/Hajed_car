@@ -13,6 +13,7 @@ class EndPoints {
   static const String logout = 'api/Account/Logout';
   static const String getcarscount = 'DeltagroupService/Cars/Getcarscount';
   static const String getcars = 'DeltagroupService/Cars/GetcarsData';
+  static const String cancelReservedCar = 'DeltagroupService/Cars/cancelreservedcar';
   static const String customer = 'DeltaGroup/Search/FillPopup';
   static const String getofferprice =
       'DeltagroupService/Cars/GetofferpriceData';

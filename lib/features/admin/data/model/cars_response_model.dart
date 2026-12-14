@@ -43,6 +43,7 @@ class CarModel extends Equatable {
   /// LPO number returned by the reserved-cars endpoint (LPONO field).
   final String? lpoNo;
   final String? reservedName;
+  final double? advancedAmount;
   final double? paintingsVal;
   final String? specificName;
   final String? storeName;
@@ -76,6 +77,7 @@ class CarModel extends Equatable {
     this.mobileShow,
     this.lpoNo,
     this.reservedName,
+    this.advancedAmount,
     this.customerName,
     this.carimage,
     this.color,
@@ -111,6 +113,8 @@ class CarModel extends Equatable {
       colorCode: json['COLOR_CODE'],
       mobileShow: json['MobileShow'],
       reservedName: json['REPRES_NAME']?.toString(),
+      advancedAmount: (json['ADVANCED_AMOUNT'] as num?)?.toDouble() ??
+          double.tryParse(json['ADVANCED_AMOUNT']?.toString() ?? ''),
       lpoNo: json['LPONO']?.toString() ?? json['LPO_NO']?.toString(),
       customerName: json['CUSTOMER_NAME']?.toString(),
       ADVANCED_AMOUNT: json['ADVANCED_AMOUNT']?.toString(),

@@ -172,6 +172,58 @@ class CarInventoryCardWidget extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (car.carStatus == 2 &&
+                      ((car.customerName?.trim().isNotEmpty ?? false) ||
+                          (car.reservedName?.trim().isNotEmpty ?? false))) ...[
+                    Gap(10.h),
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                      decoration: BoxDecoration(
+                        color: Colors.orangeAccent.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: Colors.orangeAccent.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Wrap(
+                        spacing: 12.w,
+                        runSpacing: 4.h,
+                        children: [
+                          if (car.customerName?.trim().isNotEmpty ?? false)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.person_rounded, size: 14.sp, color: Colors.orangeAccent),
+                                Gap(4.w),
+                                Text(
+                                  car.customerName!.trim(),
+                                  style: AppTextStyle.bodySmall(context).copyWith(
+                                    color: AppColor.blackTextColor(context),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          if (car.reservedName?.trim().isNotEmpty ?? false)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.support_agent_rounded, size: 14.sp, color: Colors.orangeAccent),
+                                Gap(4.w),
+                                Text(
+                                  car.reservedName!.trim(),
+                                  style: AppTextStyle.bodySmall(context).copyWith(
+                                    color: AppColor.blackTextColor(context),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                   Gap(20.h),
                   Row(
                     children: [

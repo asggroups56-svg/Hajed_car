@@ -76,13 +76,13 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
       grName: brandName.isNotEmpty ? "$brandName - ${car.itemName ?? ''}" : (car.itemName ?? ''),
       groupParent: 0,
       groupLevel: 0,
-      price: car.salePrice?.toStringAsFixed(0),
+      price: (car.salePrice ?? car.costPrice)?.toStringAsFixed(0),
       itemCode: car.itemCode ?? '',
       itemType: car.carType ?? 0,
       itemName: car.itemName ?? '',
       groupCode1: car.groupCode ?? 0,
       storeCode: car.storeCode ?? '',
-      carStatus: car.carStatus ?? 0,
+      carStatus: car.carStatus ?? (_selectedFilter == 'reserved' ? 2 : 1),
       carType: car.carType ?? 0,
       chassisNo: car.chassisNo ?? '',
       bodyColor: car.bodyColor ?? '',
@@ -257,23 +257,60 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                               delay: Duration(milliseconds: i * 40),
                               duration: const Duration(milliseconds: 300),
                               child: GestureDetector(
-                                onTap: () {
-                                  Navigator.pushNamed(
-                                    context,
-                                    RoutesName.carDetailsScreen,
-                                    arguments: {
-                                      'car': car,
-                                      'heroTag': 'admin_car_image_${car.itemCode}',
-                                      'isFromAdmin': true,
-                                    },
-                                  );
-                                },
+                                onTap: _selectedFilter == 'reserved'
+                                    ? null
+                                    : () {
+                                        Navigator.pushNamed(
+                                          context,
+                                          RoutesName.carDetailsScreen,
+                                          arguments: {
+                                            'car': car,
+                                            'heroTag': 'admin_car_image_${car.itemCode}',
+                                            'isFromAdmin': true,
+                                          },
+                                        );
+                                      },
                                 child: CarInventoryCard(
                                   car: car,
+                                  advancedAmount: carsStatus.data!.data[i].advancedAmount,
                                   onEdit: () {},
                                   onWhatsApp: () {},
                                   onDelete: () {},
                                   onPrint: () => _showPrintDialog(car),
+                                  onCancelReservation: _selectedFilter == 'reserved'
+                                      ? () async {
+                                          final confirmed = await showDialog<bool>(
+                                            context: context,
+                                            builder: (ctx) => AlertDialog(
+                                              title: const Text('تأكيد إلغاء الحجز'),
+                                              content: const Text(
+                                                'هل تريد إلغاء حجز هذه السيارة؟',
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () => Navigator.pop(ctx, false),
+                                                  child: const Text('لا'),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () => Navigator.pop(ctx, true),
+                                                  child: Text(
+                                                    'نعم، إلغاء الحجز',
+                                                    style: TextStyle(
+                                                      color: AppColor.redColor(ctx),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          if (confirmed != true || !context.mounted) return;
+                                          await context.read<AdminCubit>().cancelReservedCar(
+                                            lpoNo: carsStatus.data!.data[i].lpoNo ?? '',
+                                            chassisNo: car.chassisNo,
+                                            itemCode: car.itemCode,
+                                          );
+                                        }
+                                      : null,
                                 ),
                               ),
                             );

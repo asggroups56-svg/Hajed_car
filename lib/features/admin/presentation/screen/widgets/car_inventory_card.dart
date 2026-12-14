@@ -28,8 +28,8 @@ class CarStatusConfig {
       textColor: Color(0xFF3B6D11),
       accent: Color(0xFF639922),
     ),
-    0 => const CarStatusConfig(
-      label: AppLocaleKey.adminPendingApprovals,
+    0 || 2 => const CarStatusConfig(
+      label: 'محجوز',
       bg: Color(0xFFFAEEDA),
       textColor: Color(0xFF854F0B),
       accent: Color(0xFFEF9F27),
@@ -61,6 +61,8 @@ class CarInventoryCard extends StatelessWidget {
   final VoidCallback? onWhatsApp;
   final VoidCallback? onDelete;
   final VoidCallback? onPrint;
+  final VoidCallback? onCancelReservation;
+  final double? advancedAmount;
 
   const CarInventoryCard({
     super.key,
@@ -69,6 +71,8 @@ class CarInventoryCard extends StatelessWidget {
     this.onWhatsApp,
     this.onDelete,
     this.onPrint,
+    this.onCancelReservation,
+    this.advancedAmount,
   });
 
   @override
@@ -156,6 +160,47 @@ class CarInventoryCard extends StatelessWidget {
                             color: AppColor.blackTextColor(context),
                           ),
                         ),
+                        if (car.carStatus == 2 && advancedAmount != null) ...[
+                          Gap(6.h),
+                          ValueWithCurrencyIcon(
+                            text:
+                                ' قيمة العربون: ${advancedAmount!.toStringAsFixed(0)} ${AppLocaleKey.sar.tr()}',
+                            textStyle: AppTextStyle.bodySmall(context).copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.orangeAccent.shade700,
+                            ),
+                          ),
+                        ],
+                        if (car.carStatus == 2 && onCancelReservation != null) ...[
+                          Gap(10.h),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: onCancelReservation,
+                              icon: Icon(
+                                Icons.cancel_outlined,
+                                size: 18.sp,
+                                color: AppColor.redColor(context),
+                              ),
+                              label: Text(
+                                'إلغاء الحجز',
+                                style: AppTextStyle.bodyMedium(context).copyWith(
+                                  color: AppColor.redColor(context),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(
+                                  color: AppColor.redColor(context).withValues(alpha: 0.5),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                                padding: EdgeInsets.symmetric(vertical: 10.h),
+                              ),
+                            ),
+                          ),
+                        ],
                         // CardFooter(
                         //   car: car,
                         //   context: context,

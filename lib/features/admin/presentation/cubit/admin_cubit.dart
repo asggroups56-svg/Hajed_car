@@ -71,4 +71,21 @@ class AdminCubit extends Cubit<AdminState> {
       },
     );
   }
+
+  Future<bool> cancelReservedCar({
+    required String lpoNo,
+    required String chassisNo,
+    required String itemCode,
+  }) async {
+    final result = await adminRepo.cancelReservedCar(
+      lpoNo: lpoNo,
+      chassisNo: chassisNo,
+      itemCode: itemCode,
+    );
+    return result.fold((_) => false, (_) {
+      getCarsStatus(2, null);
+      getCarsCountStatus();
+      return true;
+    });
+  }
 }
