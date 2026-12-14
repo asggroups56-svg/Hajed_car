@@ -23,7 +23,9 @@ class ThemeToggleItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(color: baseColor.withValues(alpha: (0.05))),
         ),
-        child: ListTile(
+        child: Material(
+          color: Colors.transparent,
+          child: ListTile(
           leading: Container(
             padding: EdgeInsets.all(10.w),
             decoration: BoxDecoration(
@@ -57,6 +59,7 @@ class ThemeToggleItem extends StatelessWidget {
               context.read<AppThemeCubit>().theme = val ? ThemeEnum.dark : ThemeEnum.light;
             },
           ),
+        ),
         ),
       ),
     );

@@ -27,7 +27,9 @@ class AlertToggleWidget extends StatelessWidget {
           borderRadius: BorderRadius.circular(24.r),
           border: Border.all(color: baseColor.withValues(alpha: (0.05))),
         ),
-        child: ListTile(
+        child: Material(
+          color: Colors.transparent,
+          child: ListTile(
           contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
           leading: Container(
             padding: EdgeInsets.all(12.w),
@@ -54,6 +56,7 @@ class AlertToggleWidget extends StatelessWidget {
             activeTrackColor: AppColor.primaryColor(context).withValues(alpha: (0.3)),
             activeThumbColor: AppColor.primaryColor(context),
           ),
+        ),
         ),
       ),
     );

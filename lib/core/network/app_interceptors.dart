@@ -2,6 +2,8 @@ import 'package:car/core/cache/hive/hive_methods.dart';
 import 'package:car/core/network/cert_setup.dart';
 import 'package:car/core/network/contants.dart';
 import 'package:car/core/network/end_points.dart';
+import 'package:car/core/routes/app_routers_import.dart';
+import 'package:car/core/routes/routes_name.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
@@ -55,7 +57,7 @@ class AppInterceptors extends Interceptor {
         debugPrint(
           '⚠️ [TokenRefresh] 401 received but NO refresh_token is saved in Hive. User needs to login again.',
         );
-        HiveMethods.deleteToken();
+        _forceLogout();
         return super.onError(err, handler);
       }
 
@@ -111,16 +113,25 @@ class AppInterceptors extends Interceptor {
           return handler.resolve(retryResponse);
         } else {
           debugPrint('❌ [TokenRefresh] Failed: access_token was empty in refresh response.');
+          _forceLogout();
         }
       } catch (refreshError) {
         debugPrint('❌ [TokenRefresh] Exception during refresh token: $refreshError');
-        HiveMethods.deleteToken();
-        HiveMethods.deleteRefreshToken();
+        _forceLogout();
       } finally {
         _isRefreshing = false;
       }
     }
 
     super.onError(err, handler);
+  }
+
+  void _forceLogout() {
+    HiveMethods.deleteToken();
+    HiveMethods.deleteRefreshToken();
+    AppRouters.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      RoutesName.loginScreen,
+      (route) => false,
+    );
   }
 }

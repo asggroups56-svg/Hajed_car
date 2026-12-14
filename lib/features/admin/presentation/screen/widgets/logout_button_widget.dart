@@ -150,7 +150,9 @@ class LogoutButtonWidget extends StatelessWidget {
             color: actionColor.withValues(alpha: 0.1),
           ),
         ),
-        child: ListTile(
+        child: Material(
+          color: Colors.transparent,
+          child: ListTile(
           onTap: () {
             if (isGuest) {
               Navigator.pushNamed(context, RoutesName.loginScreen);
@@ -173,6 +175,7 @@ class LogoutButtonWidget extends StatelessWidget {
             Icons.chevron_left_rounded,
             color: actionColor,
           ),
+        ),
         ),
       ),
     );

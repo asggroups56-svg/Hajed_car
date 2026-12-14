@@ -27,7 +27,9 @@ class SettingItemWidget extends StatelessWidget {
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(color: baseColor.withValues(alpha: (0.05))),
         ),
-        child: ListTile(
+        child: Material(
+          color: Colors.transparent,
+          child: ListTile(
           onTap: onTap,
           leading: Container(
             padding: EdgeInsets.all(10.w),
@@ -51,6 +53,7 @@ class SettingItemWidget extends StatelessWidget {
             ),
           ),
           trailing: Icon(Icons.chevron_left_rounded, color: baseColor.withValues(alpha: (0.2))),
+        ),
         ),
       ),
     );
