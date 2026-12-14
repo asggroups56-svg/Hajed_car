@@ -28,6 +28,7 @@ class CustomerLoanApplicationModel extends Equatable {
   final String? jobTitle;
   final double? monthlySalary;
   final String? customerName;
+  final String? representativeName;
 
   const CustomerLoanApplicationModel({
     required this.customerID,
@@ -57,6 +58,7 @@ class CustomerLoanApplicationModel extends Equatable {
     this.jobTitle,
     this.monthlySalary,
     this.customerName,
+    this.representativeName,
   });
 
   factory CustomerLoanApplicationModel.fromJson(Map<String, dynamic> json) {
@@ -106,6 +108,12 @@ class CustomerLoanApplicationModel extends Equatable {
       jobTitle: json['Job_title']?.toString(),
       monthlySalary: (json['monthly_salary'] as num?)?.toDouble(),
       customerName: json['CUSTOMER_NAME']?.toString(),
+      representativeName: (json['REPRESNAME'] ??
+              json['RepresentativeName'] ??
+              json['REPRESENTATIVE_NAME'] ??
+              json['RepName'] ??
+              json['AgentName'])
+          ?.toString(),
     );
   }
 

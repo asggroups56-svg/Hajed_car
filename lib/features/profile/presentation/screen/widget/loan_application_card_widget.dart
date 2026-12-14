@@ -143,6 +143,28 @@ class LoanApplicationCard extends StatelessWidget {
                               ),
                             ],
                           ),
+                          if ((application.customerName?.trim().isNotEmpty ?? false) ||
+                              (application.representativeName?.trim().isNotEmpty ?? false)) ...[
+                            Gap(10.h),
+                            Wrap(
+                              spacing: 8.w,
+                              runSpacing: 6.h,
+                              children: [
+                                if (application.customerName?.trim().isNotEmpty ?? false)
+                                  _HighlightedPersonChip(
+                                    icon: Icons.person_rounded,
+                                    label: application.customerName!.trim(),
+                                    color: AppColor.primaryColor(context),
+                                  ),
+                                if (application.representativeName?.trim().isNotEmpty ?? false)
+                                  _HighlightedPersonChip(
+                                    icon: Icons.support_agent_rounded,
+                                    label: application.representativeName!.trim(),
+                                    color: const Color(0xFF0F766E),
+                                  ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -214,5 +236,46 @@ class LoanApplicationCard extends StatelessWidget {
       default:
         return const Color(0xFF6B7280);
     }
+  }
+}
+
+class _HighlightedPersonChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _HighlightedPersonChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14.sp, color: color),
+          Gap(5.w),
+          Flexible(
+            child: Text(
+              label,
+              style: AppTextStyle.bodySmall(context).copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

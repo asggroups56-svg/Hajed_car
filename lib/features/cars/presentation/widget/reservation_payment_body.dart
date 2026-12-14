@@ -9,6 +9,7 @@ import 'package:car/features/cars/data/model/brand_model.dart';
 import 'package:car/features/cars/presentation/widget/premium_credit_card_form.dart';
 import 'package:car/features/home/data/model/brand_cars_data_model.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
@@ -19,11 +20,7 @@ class ReservationPaymentBody extends StatelessWidget {
   final double totalPrice;
   final double depositAmount;
   final bool isLoading;
-  final void Function(
-    dynamic result, {
-    required bool isApplePay,
-    required String paymentMethod,
-  })
+  final void Function(dynamic result, {required bool isApplePay, required String paymentMethod})
   onPaymentResult;
 
   const ReservationPaymentBody({
@@ -47,6 +44,12 @@ class ReservationPaymentBody extends StatelessWidget {
           : 'Car reservation deposit - ${car.itemName}',
       metadata: {'item_code': car.itemCode, 'chassis_no': car.chassisNo},
       creditCard: CreditCardConfig(saveCard: false, manual: false),
+      applePay: ApplePayConfig(
+        merchantId: Constants.applePayMerchantId,
+        label: 'Hajed Cars',
+        manual: false,
+        saveCard: false,
+      ),
       supportedNetworks: const [
         PaymentNetwork.mada,
         PaymentNetwork.visa,
@@ -66,6 +69,8 @@ class ReservationPaymentBody extends StatelessWidget {
         Gap(24.h),
         if (isLoading)
           _LoadingIndicator(isArabic: isArabic)
+        else if (!Constants.isPaymentReady)
+          _LivePaymentKeyNotice(isArabic: isArabic)
         else
           _PaymentMethodSelector(
             config: paymentConfig,
@@ -80,18 +85,34 @@ class ReservationPaymentBody extends StatelessWidget {
   }
 }
 
+class _LivePaymentKeyNotice extends StatelessWidget {
+  final bool isArabic;
+
+  const _LivePaymentKeyNotice({required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 20.h),
+      child: Text(
+        isArabic
+            ? 'الدفع الفعلي غير مهيأ. يرجى التواصل مع الدعم.'
+            : 'Live payments are not configured. Please contact support.',
+        textAlign: TextAlign.center,
+        style: AppTextStyle.titleMedium(context),
+      ),
+    );
+  }
+}
+
 // ─── Payment Method Selector ─────────────────────────────────────────────────
 
-enum _PaymentTab { creditCard, stcPay }
+enum _PaymentTab { creditCard, applePay }
 
 class _PaymentMethodSelector extends StatefulWidget {
   final PaymentConfig config;
   final bool isArabic;
-  final void Function(
-    dynamic result, {
-    required bool isApplePay,
-    required String paymentMethod,
-  })
+  final void Function(dynamic result, {required bool isApplePay, required String paymentMethod})
   onPaymentResult;
 
   const _PaymentMethodSelector({
@@ -116,12 +137,13 @@ class _PaymentMethodSelectorState extends State<_PaymentMethodSelector> {
         icon: Icons.credit_card_rounded,
         color: const Color(0xFF0D47A1),
       ),
-      const _TabItem(
-        tab: _PaymentTab.stcPay,
-        label: 'STC Pay',
-        icon: Icons.account_balance_wallet_rounded,
-        color: Color(0xFF7B2FBE),
-      ),
+      if (defaultTargetPlatform == TargetPlatform.iOS)
+        _TabItem(
+          tab: _PaymentTab.applePay,
+          label: 'Apple Pay',
+          icon: Icons.apple,
+          color: const Color(0xFF111111),
+        ),
     ];
   }
 
@@ -136,9 +158,7 @@ class _PaymentMethodSelectorState extends State<_PaymentMethodSelector> {
           decoration: BoxDecoration(
             color: AppColor.cardColor(context),
             borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: AppColor.borderColor(context).withValues(alpha: 0.5),
-            ),
+            border: Border.all(color: AppColor.borderColor(context).withValues(alpha: 0.5)),
           ),
           padding: EdgeInsets.all(6.w),
           child: Row(
@@ -150,10 +170,7 @@ class _PaymentMethodSelectorState extends State<_PaymentMethodSelector> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeInOut,
-                    padding: EdgeInsets.symmetric(
-                      vertical: 10.h,
-                      horizontal: 4.w,
-                    ),
+                    padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 4.w),
                     decoration: BoxDecoration(
                       color: isActive ? item.color : Colors.transparent,
                       borderRadius: BorderRadius.circular(12.r),
@@ -170,37 +187,19 @@ class _PaymentMethodSelectorState extends State<_PaymentMethodSelector> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        item.tab == _PaymentTab.stcPay
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(8.r),
-                                child: Image.asset(
-                                  'assets/images/stc_pay.jpeg',
-                                  width: 24.w,
-                                  height: 16.h,
-                                  errorBuilder: (c, e, s) => Icon(
-                                    item.icon,
-                                    size: 18.sp,
-                                    color: isActive
-                                        ? AppColor.whiteColor(context)
-                                        : AppColor.greyColor(context),
-                                  ),
-                                ),
-                              )
-                            : Icon(
-                                item.icon,
-                                size: 18.sp,
-                                color: isActive
-                                    ? AppColor.whiteColor(context)
-                                    : AppColor.greyColor(context),
-                              ),
+                        Icon(
+                          item.icon,
+                          size: 18.sp,
+                          color: isActive
+                              ? AppColor.whiteColor(context)
+                              : AppColor.greyColor(context),
+                        ),
                         Gap(4.h),
                         Text(
                           item.label,
                           style: TextStyle(
                             fontSize: 9.sp,
-                            fontWeight: isActive
-                                ? FontWeight.bold
-                                : FontWeight.w500,
+                            fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                             color: isActive
                                 ? AppColor.whiteColor(context)
                                 : AppColor.greyColor(context),
@@ -238,15 +237,6 @@ class _PaymentMethodSelectorState extends State<_PaymentMethodSelector> {
 
   Widget _buildContent() {
     switch (_selected) {
-      case _PaymentTab.stcPay:
-        return KeyedSubtree(
-          key: const ValueKey('stcPay'),
-          child: _STCPayForm(
-            config: widget.config,
-            isArabic: widget.isArabic,
-            onPaymentResult: widget.onPaymentResult,
-          ),
-        );
       case _PaymentTab.creditCard:
         return KeyedSubtree(
           key: const ValueKey('creditCard'),
@@ -254,6 +244,15 @@ class _PaymentMethodSelectorState extends State<_PaymentMethodSelector> {
             config: widget.config,
             onPaymentResult: widget.onPaymentResult,
             isArabic: widget.isArabic,
+          ),
+        );
+      case _PaymentTab.applePay:
+        return KeyedSubtree(
+          key: const ValueKey('applePay'),
+          child: ApplePay(
+            config: widget.config,
+            onPaymentResult: (result) =>
+                widget.onPaymentResult(result, isApplePay: true, paymentMethod: 'apple_pay'),
           ),
         );
     }
@@ -265,12 +264,7 @@ class _TabItem {
   final String label;
   final IconData icon;
   final Color color;
-  const _TabItem({
-    required this.tab,
-    required this.label,
-    required this.icon,
-    required this.color,
-  });
+  const _TabItem({required this.tab, required this.label, required this.icon, required this.color});
 }
 
 /// Custom STC Pay form that works inline (no Scaffold).
@@ -278,18 +272,10 @@ class _TabItem {
 class _STCPayForm extends StatefulWidget {
   final PaymentConfig config;
   final bool isArabic;
-  final void Function(
-    dynamic result, {
-    required bool isApplePay,
-    required String paymentMethod,
-  })
+  final void Function(dynamic result, {required bool isApplePay, required String paymentMethod})
   onPaymentResult;
 
-  const _STCPayForm({
-    required this.config,
-    required this.isArabic,
-    required this.onPaymentResult,
-  });
+  const _STCPayForm({required this.config, required this.isArabic, required this.onPaymentResult});
 
   @override
   State<_STCPayForm> createState() => _STCPayFormState();
@@ -335,10 +321,7 @@ class _STCPayFormState extends State<_STCPayForm> {
       digits = '966' + digits;
     }
 
-    final request = PaymentRequest(
-      widget.config,
-      StcRequestSource(mobile: digits),
-    );
+    final request = PaymentRequest(widget.config, StcRequestSource(mobile: digits));
 
     try {
       final result = await Moyasar.pay(
@@ -349,13 +332,8 @@ class _STCPayFormState extends State<_STCPayForm> {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      if (result is! PaymentResponse ||
-          result.status != PaymentStatus.initiated) {
-        widget.onPaymentResult(
-          result,
-          isApplePay: false,
-          paymentMethod: 'stc_pay',
-        );
+      if (result is! PaymentResponse || result.status != PaymentStatus.initiated) {
+        widget.onPaymentResult(result, isApplePay: false, paymentMethod: 'stc_pay');
         return;
       }
 
@@ -366,17 +344,12 @@ class _STCPayFormState extends State<_STCPayForm> {
           MaterialPageRoute(
             builder: (_) => Scaffold(
               appBar: AppBar(
-                title: Text(
-                  widget.isArabic ? 'رمز التحقق المرسل اليك' : 'STC Pay - OTP',
-                ),
+                title: Text(widget.isArabic ? 'رمز التحقق المرسل اليك' : 'STC Pay - OTP'),
               ),
               body: OtpComponent(
                 transactionUrl: txUrl,
-                onPaymentResult: (r) => widget.onPaymentResult(
-                  r,
-                  isApplePay: false,
-                  paymentMethod: 'stc_pay',
-                ),
+                onPaymentResult: (r) =>
+                    widget.onPaymentResult(r, isApplePay: false, paymentMethod: 'stc_pay'),
               ),
             ),
           ),
@@ -385,11 +358,7 @@ class _STCPayFormState extends State<_STCPayForm> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        widget.onPaymentResult(
-          ApiError(e.toString()),
-          isApplePay: false,
-          paymentMethod: 'stc_pay',
-        );
+        widget.onPaymentResult(ApiError(e.toString()), isApplePay: false, paymentMethod: 'stc_pay');
       }
     }
   }
@@ -402,9 +371,7 @@ class _STCPayFormState extends State<_STCPayForm> {
       decoration: BoxDecoration(
         color: AppColor.cardColor(context),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: AppColor.borderColor(context).withValues(alpha: 0.5),
-        ),
+        border: Border.all(color: AppColor.borderColor(context).withValues(alpha: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -419,11 +386,8 @@ class _STCPayFormState extends State<_STCPayForm> {
                   'assets/images/stc_pay.jpeg',
                   width: 38.w,
                   height: 24.h,
-                  errorBuilder: (c, e, s) => Icon(
-                    Icons.account_balance_wallet_rounded,
-                    color: _purple,
-                    size: 22.sp,
-                  ),
+                  errorBuilder: (c, e, s) =>
+                      Icon(Icons.account_balance_wallet_rounded, color: _purple, size: 22.sp),
                 ),
               ),
               Gap(10.w),
@@ -432,20 +396,17 @@ class _STCPayFormState extends State<_STCPayForm> {
                 children: [
                   Text(
                     'STC Pay',
-                    style: AppTextStyle.titleMedium(context).copyWith(
-                      fontWeight: FontWeight.w900,
-                      color: _purple,
-                      fontSize: 15.sp,
-                    ),
+                    style: AppTextStyle.titleMedium(
+                      context,
+                    ).copyWith(fontWeight: FontWeight.w900, color: _purple, fontSize: 15.sp),
                   ),
                   Text(
                     isAr
                         ? 'أدخل رقم الجوال المسجّل في STC Pay'
                         : 'Enter your STC Pay mobile number',
-                    style: AppTextStyle.bodySmall(context).copyWith(
-                      color: AppColor.greyColor(context),
-                      fontSize: 10.sp,
-                    ),
+                    style: AppTextStyle.bodySmall(
+                      context,
+                    ).copyWith(color: AppColor.greyColor(context), fontSize: 10.sp),
                   ),
                 ],
               ),
@@ -458,35 +419,21 @@ class _STCPayFormState extends State<_STCPayForm> {
             radius: 12.r,
             controller: _phoneController,
             keyboardType: TextInputType.phone,
-            textStyle: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.5,
-            ),
+            textStyle: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, letterSpacing: 1.5),
             hintText: '05X XXX XXXX',
             title: isAr ? 'رقم الجوال' : 'Mobile Number',
             maxLength: 10,
             validator: (_) {
               if (_phoneController.text.isEmpty) {
-                return isAr
-                    ? 'يرجى ادخال رقم الجوال'
-                    : 'Please enter your mobile number';
+                return isAr ? 'يرجى ادخال رقم الجوال' : 'Please enter your mobile number';
               } else if (!_isValid) {
-                return isAr
-                    ? 'يرجى ادخال رقم جوال صحيح'
-                    : 'Please enter a valid mobile number';
+                return isAr ? 'يرجى ادخال رقم جوال صحيح' : 'Please enter a valid mobile number';
               } else if (_phoneController.text.length < 10) {
-                return isAr
-                    ? 'رقم الجوال يجب أن يكون 10 أرقام'
-                    : 'Phone number must be 10 digits';
+                return isAr ? 'رقم الجوال يجب أن يكون 10 أرقام' : 'Phone number must be 10 digits';
               } else if (!_phoneController.text.startsWith('05')) {
-                return isAr
-                    ? 'رقم الجوال يجب أن يبدأ بـ 05'
-                    : 'Phone number must start with 05';
+                return isAr ? 'رقم الجوال يجب أن يبدأ بـ 05' : 'Phone number must start with 05';
               } else if (!RegExp(r'^[0-9]+$').hasMatch(_phoneController.text)) {
-                return isAr
-                    ? 'يرجى ادخال رقم جوال صحيح'
-                    : 'Please enter a valid mobile number';
+                return isAr ? 'يرجى ادخال رقم جوال صحيح' : 'Please enter a valid mobile number';
               }
               return null;
             },
@@ -523,9 +470,7 @@ class _STCPayFormState extends State<_STCPayForm> {
                         Text(
                           isAr ? 'ادفع  ' : 'Pay  ',
                           style: AppTextStyle.bodyMedium(context).copyWith(
-                            color: _isValid
-                                ? AppColor.whiteColor(context)
-                                : _purple,
+                            color: _isValid ? AppColor.whiteColor(context) : _purple,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -533,9 +478,7 @@ class _STCPayFormState extends State<_STCPayForm> {
                           text:
                               '${(widget.config.amount / 100).toStringAsFixed(2)} ${isAr ? 'ر.س' : 'SAR'}',
                           textStyle: AppTextStyle.bodyMedium(context).copyWith(
-                            color: _isValid
-                                ? AppColor.whiteColor(context)
-                                : _purple,
+                            color: _isValid ? AppColor.whiteColor(context) : _purple,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -554,14 +497,8 @@ class _PaymentStepIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        _StepTab(
-          label: AppLocaleKey.payment.tr(),
-          color: const Color(0xFF0D47A1),
-        ),
-        _StepTab(
-          label: AppLocaleKey.addInfo.tr(),
-          color: const Color(0xFF2E7D32),
-        ),
+        _StepTab(label: AppLocaleKey.payment.tr(), color: const Color(0xFF0D47A1)),
+        _StepTab(label: AppLocaleKey.addInfo.tr(), color: const Color(0xFF2E7D32)),
       ],
     );
   }
@@ -579,19 +516,12 @@ class _StepTab extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.bold,
-              fontSize: 16.sp,
-            ),
+            style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16.sp),
           ),
           Gap(8.h),
           Container(
             height: 3.h,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(2.r),
-            ),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2.r)),
           ),
         ],
       ),
@@ -611,9 +541,7 @@ class _CarSummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColor.cardColor(context),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: AppColor.borderColor(context).withValues(alpha: 0.8),
-        ),
+        border: Border.all(color: AppColor.borderColor(context).withValues(alpha: 0.8)),
         boxShadow: [
           BoxShadow(
             color: AppColor.blackColor(context).withValues(alpha: 0.03),
@@ -627,19 +555,13 @@ class _CarSummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: const Color(0xFF0D47A1),
-                size: 24.sp,
-              ),
+              Icon(Icons.keyboard_arrow_down_rounded, color: const Color(0xFF0D47A1), size: 24.sp),
               Gap(8.w),
               ValueWithCurrencyIcon(
-                text:
-                    '${totalPrice.toStringAsFixed(2)} ${AppLocaleKey.sar.tr()}',
-                textStyle: AppTextStyle.bodyMedium(context).copyWith(
-                  color: const Color(0xFF0D47A1),
-                  fontWeight: FontWeight.w900,
-                ),
+                text: '${totalPrice.toStringAsFixed(2)} ${AppLocaleKey.sar.tr()}',
+                textStyle: AppTextStyle.bodyMedium(
+                  context,
+                ).copyWith(color: const Color(0xFF0D47A1), fontWeight: FontWeight.w900),
               ),
             ],
           ),
@@ -677,11 +599,7 @@ class _CarSummaryCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: AppColor.scaffoldColor(context),
-                    border: Border.all(
-                      color: AppColor.borderColor(
-                        context,
-                      ).withValues(alpha: 0.5),
-                    ),
+                    border: Border.all(color: AppColor.borderColor(context).withValues(alpha: 0.5)),
                   ),
                   padding: EdgeInsets.all(4.w),
                   child: ClipRRect(
@@ -754,20 +672,15 @@ class _DepositBanner extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.lock_outline_rounded,
-            color: AppColor.whiteColor(context),
-            size: 20.sp,
-          ),
+          Icon(Icons.lock_outline_rounded, color: AppColor.whiteColor(context), size: 20.sp),
           Gap(10.w),
           ValueWithCurrencyIcon(
             text: isArabic
                 ? 'مبلغ العربون: ${depositAmount.toInt()} ${AppLocaleKey.sar.tr()}'
                 : 'Deposit Amount: ${depositAmount.toInt()} SAR',
-            textStyle: AppTextStyle.bodyMedium(context).copyWith(
-              color: AppColor.whiteColor(context),
-              fontWeight: FontWeight.bold,
-            ),
+            textStyle: AppTextStyle.bodyMedium(
+              context,
+            ).copyWith(color: AppColor.whiteColor(context), fontWeight: FontWeight.bold),
           ),
         ],
       ),
@@ -811,20 +724,14 @@ class _GuaranteeBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.verified_user_rounded,
-            color: const Color(0xFF2E7D32),
-            size: 24.sp,
-          ),
+          Icon(Icons.verified_user_rounded, color: const Color(0xFF2E7D32), size: 24.sp),
           Gap(12.w),
           Expanded(
             child: Text(
               AppLocaleKey.about.tr(),
-              style: AppTextStyle.bodySmall(context).copyWith(
-                color: const Color(0xFF2E7D32),
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
+              style: AppTextStyle.bodySmall(
+                context,
+              ).copyWith(color: const Color(0xFF2E7D32), fontWeight: FontWeight.w600, height: 1.4),
             ),
           ),
         ],

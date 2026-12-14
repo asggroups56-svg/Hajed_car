@@ -57,3 +57,17 @@
    ```bash
    flutter run
    ```
+
+### إعداد الدفع الفعلي (Moyasar وApple Pay)
+- ضع المفتاح العام `pk_live_` في `env/prod.json` محليًا؛ الملف مستثنى من Git. استخدمه لبناء الإنتاج:
+  ```bash
+  flutter build ipa --flavor prod -t lib/main_prod.dart \
+    --dart-define-from-file=env/prod.json
+  flutter build appbundle --flavor prod -t lib/main_prod.dart \
+    --dart-define-from-file=env/prod.json
+  ```
+- لا تضع المفتاح السري `sk_live_` داخل التطبيق؛ مكانه إعدادات الـ.NET backend فقط. يجب أن يتحقق الخادم من حالة الدفع عبر Moyasar قبل إنشاء/تأكيد الحجز. لم يُعثر على كود هذا التحقق في مساحة العمل الحالية، لذلك لا تنشر البناء الحي للمستخدمين قبل مراجعته.
+- بناء الإنتاج يبقي الدفع معطّلًا ما لم يُمرّر `--dart-define=MOYASAR_BACKEND_VERIFIED=true`. لا تضف هذا الخيار إلا بعد مراجعة ونشر تحقق الدفع في الخادم.
+- لاختبار الحجز بمبلغ 1 ريال بعد تفعيل التحقق الخادمي، أضف `--dart-define=RESERVATION_DEPOSIT_AMOUNT=1` إلى أمر البناء. القيمة الافتراضية تبقى 500 ريال عند عدم تمرير هذا الخيار.
+- بعد اعتماد تحقق الخادم وإعداد الحسابات، اختبر كل وسيلة بمبلغ صغير ثم نفّذ الاسترجاع من لوحة Moyasar.
+- لتفعيل Apple Pay، فعّل Merchant ID `merchant.com.Hajed.car` وميزة Apple Pay للتطبيق في حساب Apple Developer، ثم جدّد ملف التوقيع/Provisioning Profile ليشمل هذا الـMerchant ID. لن تعمل Apple Pay قبل إعداد حساب Moyasar وشهادة Apple Pay وملف التوقيع، وعلى جهاز iOS فعلي يدعم Apple Pay.
