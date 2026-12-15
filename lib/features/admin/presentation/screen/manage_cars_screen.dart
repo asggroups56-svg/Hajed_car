@@ -30,7 +30,7 @@ class ManageCarsScreen extends StatefulWidget {
 
 class _ManageCarsScreenState extends State<ManageCarsScreen> {
   String _selectedFilter = 'available';
-  static const Map<String, int> _filterToStatus = {'available': 1, 'reserved': 2};
+  static const Map<String, int> _filterToStatus = {'available': 1, 'reserved': 2, 'sold': 3};
 
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -82,7 +82,13 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
       itemName: car.itemName ?? '',
       groupCode1: car.groupCode ?? 0,
       storeCode: car.storeCode ?? '',
-      carStatus: car.carStatus ?? (_selectedFilter == 'reserved' ? 2 : 1),
+      carStatus:
+          car.carStatus ??
+          (_selectedFilter == 'reserved'
+              ? 2
+              : _selectedFilter == 'sold'
+              ? 3
+              : 1),
       carType: car.carType ?? 0,
       chassisNo: car.chassisNo ?? '',
       bodyColor: car.bodyColor ?? '',
@@ -130,9 +136,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
         centerTitle: true,
         title: Text(
           AppLocaleKey.cars.tr(),
-          style: AppTextStyle.titleMedium(
-            context,
-          ).copyWith(fontWeight: FontWeight.w900, fontSize: 20.sp),
+          style: AppTextStyle.titleMedium(context).copyWith(fontWeight: FontWeight.w900, fontSize: 20.sp),
         ),
         actions: [
           // IconButton(
@@ -155,20 +159,17 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
         builder: (context, state) {
           final carsStatus = state.getCarsStatus;
 
-          final List<GetBrandCarsDataModel> allCars =
-              carsStatus.isSuccess && carsStatus.data != null
-              ? carsStatus.data!.data.map(_toBrandCar).toList()
-              : [];
+          final List<CarModel> allCars = carsStatus.isSuccess && carsStatus.data != null ? carsStatus.data!.data : [];
 
-          final List<GetBrandCarsDataModel> cars = _searchQuery.isEmpty
+          final List<CarModel> cars = _searchQuery.isEmpty
               ? allCars
               : allCars.where((car) {
                   final query = _searchQuery.toLowerCase();
-                  return car.itemName.toLowerCase().contains(query) ||
-                      car.makeYear.toString().contains(query) ||
-                      car.chassisNo.toLowerCase().contains(query) ||
-                      car.storeCode.toLowerCase().contains(query) ||
-                      (car.price ?? '').toLowerCase().contains(query);
+                  return (car.itemName ?? '').toLowerCase().contains(query) ||
+                      (car.makeYear?.toString() ?? '').contains(query) ||
+                      (car.chassisNo ?? '').toLowerCase().contains(query) ||
+                      (car.storeCode ?? '').toLowerCase().contains(query) ||
+                      (car.salePrice?.toString() ?? '').toLowerCase().contains(query);
                 }).toList();
 
           return Column(
@@ -188,9 +189,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                     onChanged: (value) => setState(() => _searchQuery = value),
                     decoration: InputDecoration(
                       hintText: AppLocaleKey.searchCarHint.tr(),
-                      hintStyle: AppTextStyle.hintStyle(
-                        context,
-                      ).copyWith(color: AppColor.hintColor(context)),
+                      hintStyle: AppTextStyle.hintStyle(context).copyWith(color: AppColor.hintColor(context)),
                       prefixIcon: Icon(Icons.search_rounded, color: AppColor.hintColor(context)),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
@@ -221,11 +220,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.error_outline_rounded,
-                                size: 48.sp,
-                                color: AppColor.redColor(context),
-                              ),
+                              Icon(Icons.error_outline_rounded, size: 48.sp, color: AppColor.redColor(context)),
                               Gap(12.h),
                               Text(
                                 carsStatus.error ?? AppLocaleKey.tryAgain.tr(),
@@ -234,10 +229,8 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                               ),
                               Gap(16.h),
                               TextButton(
-                                onPressed: () => context.read<AdminCubit>().getCarsStatus(
-                                  _filterToStatus[_selectedFilter]!,
-                                  null,
-                                ),
+                                onPressed: () =>
+                                    context.read<AdminCubit>().getCarsStatus(_filterToStatus[_selectedFilter]!, null),
                                 child: Text(AppLocaleKey.tryAgain.tr()),
                               ),
                             ],
@@ -252,12 +245,13 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                           itemCount: cars.length,
                           separatorBuilder: (_, _) => Gap(10.h),
                           itemBuilder: (context, i) {
-                            final car = cars[i];
+                            final carData = cars[i];
+                            final car = _toBrandCar(carData);
                             return FadeInUp(
                               delay: Duration(milliseconds: i * 40),
                               duration: const Duration(milliseconds: 300),
                               child: GestureDetector(
-                                onTap: _selectedFilter == 'reserved'
+                                onTap: (_selectedFilter == 'reserved' || _selectedFilter == 'sold')
                                     ? null
                                     : () {
                                         Navigator.pushNamed(
@@ -272,7 +266,10 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                                       },
                                 child: CarInventoryCard(
                                   car: car,
-                                  advancedAmount: carsStatus.data!.data[i].advancedAmount,
+                                  advancedAmount: carData.advancedAmount,
+                                  transDate: carData.transDate,
+                                  transNo: carData.transNo,
+                                  transNet: carData.transNet,
                                   onEdit: () {},
                                   onWhatsApp: () {},
                                   onDelete: () {},
@@ -283,9 +280,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                                             context: context,
                                             builder: (ctx) => AlertDialog(
                                               title: const Text('تأكيد إلغاء الحجز'),
-                                              content: const Text(
-                                                'هل تريد إلغاء حجز هذه السيارة؟',
-                                              ),
+                                              content: const Text('هل تريد إلغاء حجز هذه السيارة؟'),
                                               actions: [
                                                 TextButton(
                                                   onPressed: () => Navigator.pop(ctx, false),
@@ -295,9 +290,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                                                   onPressed: () => Navigator.pop(ctx, true),
                                                   child: Text(
                                                     'نعم، إلغاء الحجز',
-                                                    style: TextStyle(
-                                                      color: AppColor.redColor(ctx),
-                                                    ),
+                                                    style: TextStyle(color: AppColor.redColor(ctx)),
                                                   ),
                                                 ),
                                               ],
@@ -305,7 +298,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                                           );
                                           if (confirmed != true || !context.mounted) return;
                                           await context.read<AdminCubit>().cancelReservedCar(
-                                            lpoNo: carsStatus.data!.data[i].lpoNo ?? '',
+                                            lpoNo: carData.lpoNo ?? '',
                                             chassisNo: car.chassisNo,
                                             itemCode: car.itemCode,
                                           );

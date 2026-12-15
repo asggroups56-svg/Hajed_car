@@ -44,18 +44,17 @@ class CarModel extends Equatable {
   final String? lpoNo;
   final String? reservedName;
   final double? advancedAmount;
+  final String? transDate;
   final double? paintingsVal;
   final String? specificName;
   final String? storeName;
+  final String? transNo;
+  final double? transNet;
 
   /// Returns individual specification items parsed from [specificName].
   List<String> get specificSpecifications {
     if (specificName == null || specificName!.trim().isEmpty) return [];
-    return specificName!
-        .split(RegExp(r'[;\n؛]+'))
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
+    return specificName!.split(RegExp(r'[;\n؛]+')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
   }
 
   const CarModel({
@@ -78,6 +77,7 @@ class CarModel extends Equatable {
     this.lpoNo,
     this.reservedName,
     this.advancedAmount,
+    this.transDate,
     this.customerName,
     this.carimage,
     this.color,
@@ -85,43 +85,43 @@ class CarModel extends Equatable {
     this.specificName,
     this.Luxury,
     this.storeName,
+    this.transNo,
+    this.transNet,
   });
 
   factory CarModel.fromJson(Map<String, dynamic> json) {
     return CarModel(
       itemCode: json['ITEM_CODE'],
-      itemName: json['ITEM_NAME'],
+      itemName: json['ITEM_NAME'] ?? json['ITEMS_NAME'],
       groupCode: json['GROUP_CODE'],
       storeCode: json['STORE_CODE']?.toString() ?? json['STORECODE']?.toString(),
       carStatus: json['CAR_STATUS'],
       carType: json['CAR_TYPE'],
       chassisNo: json['CHASSIS_NO'],
-      bodyColor: json['BODY_COLOR'],
+      bodyColor: json['BODY_COLOR'] ?? json['Color'],
       transmission: json['TRANSMISSION'],
       fuelType: json['FUEL_TYPE'],
       makeYear: json['MAKE_YEAR'],
-      costPrice:
-          (json['COST_PRICE'] as num?)?.toDouble() ??
-          double.tryParse(json['COST_PRICE']?.toString() ?? ''),
+      costPrice: (json['COST_PRICE'] as num?)?.toDouble() ?? double.tryParse(json['COST_PRICE']?.toString() ?? ''),
       salePrice:
           (json['SALE_PRICE'] as num?)?.toDouble() ??
           double.tryParse(json['SALE_PRICE']?.toString() ?? '') ??
           (json['Sale_Price'] as num?)?.toDouble() ??
           (json['salePrice'] as num?)?.toDouble() ??
           (json['PRICE'] as num?)?.toDouble() ??
-          double.tryParse(json['PRICE']?.toString() ?? ''),
+          double.tryParse(json['PRICE']?.toString() ?? '') ??
+          (json['PRICE_DEALING'] as num?)?.toDouble() ??
+          (json['TRANS_NET'] as num?)?.toDouble(),
       colorCode: json['COLOR_CODE'],
       mobileShow: json['MobileShow'],
       reservedName: json['REPRES_NAME']?.toString(),
-      advancedAmount: (json['ADVANCED_AMOUNT'] as num?)?.toDouble() ??
-          double.tryParse(json['ADVANCED_AMOUNT']?.toString() ?? ''),
+      advancedAmount:
+          (json['ADVANCED_AMOUNT'] as num?)?.toDouble() ?? double.tryParse(json['ADVANCED_AMOUNT']?.toString() ?? ''),
+      transDate: json['TRANS_DATE']?.toString(),
       lpoNo: json['LPONO']?.toString() ?? json['LPO_NO']?.toString(),
       customerName: json['CUSTOMER_NAME']?.toString(),
       ADVANCED_AMOUNT: json['ADVANCED_AMOUNT']?.toString(),
-      carimage:
-          json['carimage']?.toString() ??
-          json['CAR_IMAGE']?.toString() ??
-          json['carImage']?.toString(),
+      carimage: json['carimage']?.toString() ?? json['CAR_IMAGE']?.toString() ?? json['carImage']?.toString(),
       color: json['Color']?.toString(),
       paintingsVal:
           (json['PaintingsVal'] as num?)?.toDouble() ??
@@ -135,10 +135,10 @@ class CarModel extends Equatable {
         if (raw == null || raw.trim().isEmpty || raw.toLowerCase() == 'null') return null;
         return raw.trim();
       }(),
-      Luxury:
-          json['LUXURY']?.toString() ?? json['luxury']?.toString() ?? json['Luxury']?.toString(),
+      Luxury: json['LUXURY']?.toString() ?? json['luxury']?.toString() ?? json['Luxury']?.toString(),
       storeName: () {
-        final raw = json['STORE_NAME'] ??
+        final raw =
+            json['STORE_NAME'] ??
             json['storeName'] ??
             json['StoreName'] ??
             json['STORE_ENAME'] ??
@@ -150,6 +150,8 @@ class CarModel extends Equatable {
         }
         return raw.toString().trim();
       }(),
+      transNo: json['TRANS_NO']?.toString(),
+      transNet: (json['TRANS_NET'] as num?)?.toDouble() ?? double.tryParse(json['TRANS_NET']?.toString() ?? ''),
     );
   }
 

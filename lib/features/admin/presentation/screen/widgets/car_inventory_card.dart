@@ -63,6 +63,9 @@ class CarInventoryCard extends StatelessWidget {
   final VoidCallback? onPrint;
   final VoidCallback? onCancelReservation;
   final double? advancedAmount;
+  final String? transDate;
+  final String? transNo;
+  final double? transNet;
 
   const CarInventoryCard({
     super.key,
@@ -73,6 +76,9 @@ class CarInventoryCard extends StatelessWidget {
     this.onPrint,
     this.onCancelReservation,
     this.advancedAmount,
+    this.transDate,
+    this.transNo,
+    this.transNet,
   });
 
   @override
@@ -168,6 +174,57 @@ class CarInventoryCard extends StatelessWidget {
                             textStyle: AppTextStyle.bodySmall(context).copyWith(
                               fontWeight: FontWeight.w600,
                               color: Colors.orangeAccent.shade700,
+                            ),
+                          ),
+                        ],
+                        if (car.carStatus == 3 && (transDate?.trim().isNotEmpty ?? false)) ...[
+                          Gap(6.h),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.calendar_today_rounded,
+                                size: 14.sp,
+                                color: AppColor.redColor(context),
+                              ),
+                              Gap(6.w),
+                              Text(
+                                'تاريخ البيع: ${transDate!.trim()}',
+                                style: AppTextStyle.bodySmall(context).copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColor.redColor(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (car.carStatus == 3 && transNo?.trim().isNotEmpty == true) ...[
+                          Gap(6.h),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.receipt_long_rounded,
+                                size: 14.sp,
+                                color: AppColor.redColor(context),
+                              ),
+                              Gap(6.w),
+                              Text(
+                                'رقم الحركة: ${transNo!.trim()}',
+                                style: AppTextStyle.bodySmall(context).copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColor.redColor(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (car.carStatus == 3 && transNet != null) ...[
+                          Gap(6.h),
+                          ValueWithCurrencyIcon(
+                            text:
+                                'إجمالي الفاتورة: ${transNet!.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '')} ${AppLocaleKey.sar.tr()}',
+                            textStyle: AppTextStyle.bodySmall(context).copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColor.redColor(context),
                             ),
                           ),
                         ],
