@@ -33,8 +33,7 @@ class HomeCubit extends Cubit<HomeState> {
   Future<void>? _financingAdsListRequest;
   Future<void>? _promoCarOffersRequest;
   bool _promoCarOffersLoaded = false;
-  final Map<int, List<FinancingAdModel>> _programCarsCache =
-      <int, List<FinancingAdModel>>{};
+  final Map<int, List<FinancingAdModel>> _programCarsCache = <int, List<FinancingAdModel>>{};
   final Set<String> _locallyReservedCarCodes = <String>{};
 
   HomeCubit(this.homeRepo) : super(const HomeState());
@@ -67,11 +66,7 @@ class HomeCubit extends Cubit<HomeState> {
 
     await result.fold<Future<void>>(
       (failure) async {
-        emit(
-          state.copyWith(
-            carsModelsStatus: StatusState.failure(failure.errMessage),
-          ),
-        );
+        emit(state.copyWith(carsModelsStatus: StatusState.failure(failure.errMessage)));
       },
       (response) async {
         dynamic data = response.cars;
@@ -139,17 +134,10 @@ class HomeCubit extends Cubit<HomeState> {
   Future<void> getBrandCars(String brandId) async {
     if (brandId == 'null' || brandId.isEmpty) {
       emit(
-        state.copyWith(
-          brandCarsStatus: const StatusState.success([]),
-          clearSelectedBrandId: true,
-        ),
+        state.copyWith(brandCarsStatus: const StatusState.success([]), clearSelectedBrandId: true),
       );
       return;
     }
-
-    // A user can select brands faster than the API responds. Keep an id for
-    // the most recent request so a slower, older response cannot replace the
-    // cars of the brand currently selected on screen.
     final requestId = ++_brandCarsRequestId;
     final brandIdInt = int.tryParse(brandId);
     int newSelectedIndex = state.selectedIndex;
@@ -170,18 +158,13 @@ class HomeCubit extends Cubit<HomeState> {
 
     final result = await homeRepo.getBrandCars(brandId);
 
-    if (requestId != _brandCarsRequestId ||
-        state.selectedBrandId != brandIdInt) {
+    if (requestId != _brandCarsRequestId || state.selectedBrandId != brandIdInt) {
       return;
     }
 
     result.fold(
       (failure) {
-        emit(
-          state.copyWith(
-            brandCarsStatus: StatusState.failure(failure.errMessage),
-          ),
-        );
+        emit(state.copyWith(brandCarsStatus: StatusState.failure(failure.errMessage)));
       },
       (response) {
         emit(state.copyWith(brandCarsStatus: StatusState.success(response)));
@@ -220,11 +203,7 @@ class HomeCubit extends Cubit<HomeState> {
     );
     result.fold(
       (failure) {
-        emit(
-          state.copyWith(
-            allCarsStatus: StatusState.failure(failure.errMessage),
-          ),
-        );
+        emit(state.copyWith(allCarsStatus: StatusState.failure(failure.errMessage)));
       },
       (response) {
         emit(state.copyWith(allCarsStatus: StatusState.success(response)));
@@ -232,8 +211,6 @@ class HomeCubit extends Cubit<HomeState> {
     );
   }
 
-  /// Removes a newly reserved car from the currently displayed inventory
-  /// immediately. This keeps it hidden while the server refresh is in flight.
   void hideReservedCar(String itemCode) {
     if (itemCode.isEmpty) return;
 
@@ -243,19 +220,12 @@ class HomeCubit extends Cubit<HomeState> {
 
     emit(
       state.copyWith(
-        allCarsStatus: StatusState.success(
-          cars.where((car) => car.itemCode != itemCode).toList(),
-        ),
+        allCarsStatus: StatusState.success(cars.where((car) => car.itemCode != itemCode).toList()),
       ),
     );
   }
 
-  bool isCarLocallyReserved(String itemCode) =>
-      _locallyReservedCarCodes.contains(itemCode);
-
-  /// Refreshes the same inventory query after a successful reservation.
-  /// The local exclusion is applied again in case the inventory API has not
-  /// reflected the new status yet.
+  bool isCarLocallyReserved(String itemCode) => _locallyReservedCarCodes.contains(itemCode);
   Future<void> refreshCarsAfterReservation(String itemCode) async {
     final currentState = state;
     hideReservedCar(itemCode);
@@ -271,12 +241,7 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   void selectBrand(int index, String brandId) {
-    emit(
-      state.copyWith(
-        selectedIndex: index,
-        selectedBrandId: int.tryParse(brandId),
-      ),
-    );
+    emit(state.copyWith(selectedIndex: index, selectedBrandId: int.tryParse(brandId)));
     unawaited(getBrandCars(brandId));
   }
 
@@ -292,16 +257,12 @@ class HomeCubit extends Cubit<HomeState> {
     // Cancel any in-flight brand request so its response cannot restore the
     // selection after the filter was applied.
     _brandCarsRequestId++;
-    emit(
-      state.copyWith(clearSelectedBrandId: true, selectedIndex: 0),
-    );
+    emit(state.copyWith(clearSelectedBrandId: true, selectedIndex: 0));
   }
 
   List<CarModel> getFilteredBrands(List<CarModel> brands, String query) {
     if (query.isEmpty) return brands;
-    return brands
-        .where((b) => b.groupName.toLowerCase().contains(query.toLowerCase()))
-        .toList();
+    return brands.where((b) => b.groupName.toLowerCase().contains(query.toLowerCase())).toList();
   }
 
   void updateSearchQuery(String value) {
@@ -309,11 +270,7 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   Future<void> getAddBookingPermission(AddBookingPermissionModel model) async {
-    emit(
-      state.copyWith(
-        addBookingPermissionResponseModel: const StatusState.loading(),
-      ),
-    );
+    emit(state.copyWith(addBookingPermissionResponseModel: const StatusState.loading()));
     final result = await homeRepo.addBookingPermission(model);
     result.fold(
       (failure) {
@@ -327,38 +284,22 @@ class HomeCubit extends Cubit<HomeState> {
         );
       },
       (response) {
-        emit(
-          state.copyWith(
-            addBookingPermissionResponseModel: StatusState.success(response),
-          ),
-        );
+        emit(state.copyWith(addBookingPermissionResponseModel: StatusState.success(response)));
       },
     );
   }
 
   Future<void> cancelReservedCar(CancelReservedCarModel model) async {
-    emit(
-      state.copyWith(
-        cancelReservedCarResponseModel: const StatusState.loading(),
-      ),
-    );
+    emit(state.copyWith(cancelReservedCarResponseModel: const StatusState.loading()));
     final result = await homeRepo.cancelreservedcar(model);
     result.fold(
       (failure) {
         emit(
-          state.copyWith(
-            cancelReservedCarResponseModel: StatusState.failure(
-              failure.errMessage,
-            ),
-          ),
+          state.copyWith(cancelReservedCarResponseModel: StatusState.failure(failure.errMessage)),
         );
       },
       (response) {
-        emit(
-          state.copyWith(
-            cancelReservedCarResponseModel: StatusState.success(response),
-          ),
-        );
+        emit(state.copyWith(cancelReservedCarResponseModel: StatusState.success(response)));
       },
     );
   }
@@ -368,11 +309,7 @@ class HomeCubit extends Cubit<HomeState> {
     final result = await homeRepo.sendOtp(model);
     result.fold(
       (failure) {
-        emit(
-          state.copyWith(
-            sendOtpStatus: StatusState.failure(failure.errMessage),
-          ),
-        );
+        emit(state.copyWith(sendOtpStatus: StatusState.failure(failure.errMessage)));
       },
       (response) {
         emit(state.copyWith(sendOtpStatus: StatusState.success(response)));
@@ -385,9 +322,7 @@ class HomeCubit extends Cubit<HomeState> {
     final result = await homeRepo.getBanks(searchVal);
     result.fold(
       (failure) {
-        emit(
-          state.copyWith(banksStatus: StatusState.failure(failure.errMessage)),
-        );
+        emit(state.copyWith(banksStatus: StatusState.failure(failure.errMessage)));
       },
       (response) {
         // Vehicle offers often carry the bank only as an id. Register the full
@@ -433,14 +368,9 @@ class HomeCubit extends Cubit<HomeState> {
     final result = await homeRepo.getFinancingAds();
 
     result.fold(
-      (failure) => emit(
-        state.copyWith(
-          financingAdsStatus: StatusState.failure(failure.errMessage),
-        ),
-      ),
-      (response) => emit(
-        state.copyWith(financingAdsStatus: StatusState.success(response)),
-      ),
+      (failure) =>
+          emit(state.copyWith(financingAdsStatus: StatusState.failure(failure.errMessage))),
+      (response) => emit(state.copyWith(financingAdsStatus: StatusState.success(response))),
     );
   }
 
@@ -450,11 +380,7 @@ class HomeCubit extends Cubit<HomeState> {
     final result = await homeRepo.getFinancingAds(code: code);
 
     result.fold(
-      (failure) => emit(
-        state.copyWith(
-          programCarsStatus: StatusState.failure(failure.errMessage),
-        ),
-      ),
+      (failure) => emit(state.copyWith(programCarsStatus: StatusState.failure(failure.errMessage))),
       (response) {
         final programId = int.tryParse(code);
         // The offers endpoint can return the same vehicle more than once (for
@@ -462,8 +388,8 @@ class HomeCubit extends Cubit<HomeState> {
         // otherwise its picture and details appear twice in the listing.
         final rowsWithPid = programId != null
             ? response
-                .map((r) => r.programId == null ? r.copyWith(programId: programId) : r)
-                .toList()
+                  .map((r) => r.programId == null ? r.copyWith(programId: programId) : r)
+                  .toList()
             : response;
         final uniqueRows = _dedupeProgramCars(rowsWithPid);
         if (programId != null) {
@@ -471,9 +397,7 @@ class HomeCubit extends Cubit<HomeState> {
           // their offer terms to the matching cars later.
           _programCarsCache[programId] = uniqueRows;
         }
-        emit(
-          state.copyWith(programCarsStatus: StatusState.success(uniqueRows)),
-        );
+        emit(state.copyWith(programCarsStatus: StatusState.success(uniqueRows)));
         _emitPromoCarOffers();
       },
     );
@@ -485,9 +409,7 @@ class HomeCubit extends Cubit<HomeState> {
   /// inventory row: item code, then chassis number, then name, model year and
   /// plate. The last fallback also includes the plate so two genuinely
   /// different cars of the same model are both kept.
-  static List<FinancingAdModel> _dedupeProgramCars(
-    List<FinancingAdModel> rows,
-  ) {
+  static List<FinancingAdModel> _dedupeProgramCars(List<FinancingAdModel> rows) {
     if (rows.length < 2) return rows;
 
     final seen = <String>{};
@@ -539,14 +461,9 @@ class HomeCubit extends Cubit<HomeState> {
     emit(state.copyWith(normalFinancingStatus: const StatusState.loading()));
     final result = await homeRepo.getNormalFinancing();
     result.fold(
-      (failure) => emit(
-        state.copyWith(
-          normalFinancingStatus: StatusState.failure(failure.errMessage),
-        ),
-      ),
-      (response) => emit(
-        state.copyWith(normalFinancingStatus: StatusState.success(response)),
-      ),
+      (failure) =>
+          emit(state.copyWith(normalFinancingStatus: StatusState.failure(failure.errMessage))),
+      (response) => emit(state.copyWith(normalFinancingStatus: StatusState.success(response))),
     );
   }
 
@@ -566,10 +483,9 @@ class HomeCubit extends Cubit<HomeState> {
 
     if (!force && _promoCarOffersLoaded) return Future.value();
 
-    return _promoCarOffersRequest = _loadPromoCarOffers(force: force)
-        .whenComplete(() {
-          _promoCarOffersRequest = null;
-        });
+    return _promoCarOffersRequest = _loadPromoCarOffers(force: force).whenComplete(() {
+      _promoCarOffersRequest = null;
+    });
   }
 
   Future<void> _loadPromoCarOffers({required bool force}) async {
@@ -582,8 +498,7 @@ class HomeCubit extends Cubit<HomeState> {
       await getFinancingAds();
     }
 
-    final programs =
-        state.financingAdsStatus.data ?? const <FinancingAdModel>[];
+    final programs = state.financingAdsStatus.data ?? const <FinancingAdModel>[];
     final programIds = <int>{
       for (final program in programs)
         if (program.programId != null) program.programId!,
@@ -598,13 +513,8 @@ class HomeCubit extends Cubit<HomeState> {
     if (missingProgramIds.isNotEmpty) {
       final results = await Future.wait(
         missingProgramIds.map((programId) async {
-          final result = await homeRepo.getFinancingAds(
-            code: programId.toString(),
-          );
-          return result.fold(
-            (_) => const <FinancingAdModel>[],
-            (rows) => rows,
-          );
+          final result = await homeRepo.getFinancingAds(code: programId.toString());
+          return result.fold((_) => const <FinancingAdModel>[], (rows) => rows);
         }),
       );
 
@@ -624,14 +534,12 @@ class HomeCubit extends Cubit<HomeState> {
   /// Publishes the cached program cars as the source of promotional terms for
   /// the regular car list.
   void _emitPromoCarOffers() {
-    final programs =
-        state.financingAdsStatus.data ?? const <FinancingAdModel>[];
+    final programs = state.financingAdsStatus.data ?? const <FinancingAdModel>[];
     final offers = <FinancingAdModel>[
       // Some deployments return the vehicle rows together with the program
       // list instead of one advertisement row per program.
       ...programs.where(_isPromoVehicleRow),
-      for (final rows in _programCarsCache.values)
-        ...rows.where(_isPromoVehicleRow),
+      for (final rows in _programCarsCache.values) ...rows.where(_isPromoVehicleRow),
     ];
     emit(state.copyWith(promoCarOffers: offers));
   }
@@ -652,59 +560,34 @@ class HomeCubit extends Cubit<HomeState> {
     required List<File> files,
   }) async {
     emit(state.copyWith(addLoanApplicationStatus: const StatusState.loading()));
-    final result = await homeRepo.addLoanApplicationWithFiles(
-      model: model,
-      files: files,
-    );
+    final result = await homeRepo.addLoanApplicationWithFiles(model: model, files: files);
     result.fold(
-      (failure) => emit(
-        state.copyWith(
-          addLoanApplicationStatus: StatusState.failure(failure.errMessage),
-        ),
-      ),
-      (response) => emit(
-        state.copyWith(addLoanApplicationStatus: StatusState.success(response)),
-      ),
+      (failure) =>
+          emit(state.copyWith(addLoanApplicationStatus: StatusState.failure(failure.errMessage))),
+      (response) => emit(state.copyWith(addLoanApplicationStatus: StatusState.success(response))),
     );
   }
 
   Future<void> getCustLoanApplications(String code) async {
-    emit(
-      state.copyWith(custLoanApplicationsStatus: const StatusState.loading()),
-    );
+    emit(state.copyWith(custLoanApplicationsStatus: const StatusState.loading()));
     final result = await homeRepo.getCustLoanApplications(code);
     result.fold(
-      (failure) => emit(
-        state.copyWith(
-          custLoanApplicationsStatus: StatusState.failure(failure.errMessage),
-        ),
-      ),
-      (response) => emit(
-        state.copyWith(
-          custLoanApplicationsStatus: StatusState.success(response),
-        ),
-      ),
+      (failure) =>
+          emit(state.copyWith(custLoanApplicationsStatus: StatusState.failure(failure.errMessage))),
+      (response) => emit(state.copyWith(custLoanApplicationsStatus: StatusState.success(response))),
     );
   }
 
-  Future<void> getNotificationsData({
-    required String currentUserId,
-    required int userType,
-  }) async {
+  Future<void> getNotificationsData({required String currentUserId, required int userType}) async {
     emit(state.copyWith(notificationsStatus: const StatusState.loading()));
     final result = await homeRepo.getNotificationsData(
       currentUserId: currentUserId,
       userType: userType,
     );
     result.fold(
-      (failure) => emit(
-        state.copyWith(
-          notificationsStatus: StatusState.failure(failure.errMessage),
-        ),
-      ),
-      (response) => emit(
-        state.copyWith(notificationsStatus: StatusState.success(response)),
-      ),
+      (failure) =>
+          emit(state.copyWith(notificationsStatus: StatusState.failure(failure.errMessage))),
+      (response) => emit(state.copyWith(notificationsStatus: StatusState.success(response))),
     );
   }
 
@@ -764,22 +647,11 @@ class HomeCubit extends Cubit<HomeState> {
     try {
       emit(state.copyWith(sendWhatsAppStatus: const StatusState.loading()));
       final result = await homeRepo.sendWhatsApp(model);
-      result.fold(
-        (failure) {
-          emit(
-            state.copyWith(
-              sendWhatsAppStatus: StatusState.failure(failure.errMessage),
-            ),
-          );
-        },
-        (response) => emit(
-          state.copyWith(sendWhatsAppStatus: StatusState.success(response)),
-        ),
-      );
+      result.fold((failure) {
+        emit(state.copyWith(sendWhatsAppStatus: StatusState.failure(failure.errMessage)));
+      }, (response) => emit(state.copyWith(sendWhatsAppStatus: StatusState.success(response))));
     } catch (e) {
-      emit(
-        state.copyWith(sendWhatsAppStatus: StatusState.failure(e.toString())),
-      );
+      emit(state.copyWith(sendWhatsAppStatus: StatusState.failure(e.toString())));
     }
   }
 
@@ -787,24 +659,11 @@ class HomeCubit extends Cubit<HomeState> {
     try {
       emit(state.copyWith(sendWhatsAppPdfStatus: const StatusState.loading()));
       final result = await homeRepo.sendWhatsAppPdf(model);
-      result.fold(
-        (failure) {
-          emit(
-            state.copyWith(
-              sendWhatsAppPdfStatus: StatusState.failure(failure.errMessage),
-            ),
-          );
-        },
-        (response) => emit(
-          state.copyWith(sendWhatsAppPdfStatus: StatusState.success(response)),
-        ),
-      );
+      result.fold((failure) {
+        emit(state.copyWith(sendWhatsAppPdfStatus: StatusState.failure(failure.errMessage)));
+      }, (response) => emit(state.copyWith(sendWhatsAppPdfStatus: StatusState.success(response))));
     } catch (e) {
-      emit(
-        state.copyWith(
-          sendWhatsAppPdfStatus: StatusState.failure(e.toString()),
-        ),
-      );
+      emit(state.copyWith(sendWhatsAppPdfStatus: StatusState.failure(e.toString())));
     }
   }
 

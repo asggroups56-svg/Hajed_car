@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AdminCubit extends Cubit<AdminState> {
   AdminRepo adminRepo;
+  int _carsStatusRequestId = 0;
+
   AdminCubit(this.adminRepo) : super(AdminState());
 
   Future<void> getCarsCountStatus() async {
@@ -21,8 +23,11 @@ class AdminCubit extends Cubit<AdminState> {
   }
 
   Future<void> getCarsStatus(int carstatus, int? CUSTOMER_NO, {int? represCode}) async {
+    final requestId = ++_carsStatusRequestId;
     emit(state.copyWith(getCarsStatus: const StatusState.loading()));
     final result = await adminRepo.getCars(carstatus, CUSTOMER_NO, represCode: represCode);
+    if (requestId != _carsStatusRequestId) return;
+
     result.fold(
       (failure) {
         emit(state.copyWith(getCarsStatus: StatusState.failure(failure.errMessage)));
