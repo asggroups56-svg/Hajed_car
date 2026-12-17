@@ -129,6 +129,9 @@ class AppInterceptors extends Interceptor {
   void _forceLogout() {
     HiveMethods.deleteToken();
     HiveMethods.deleteRefreshToken();
+    if (HiveMethods.isGuest()) {
+      return;
+    }
     AppRouters.navigatorKey.currentState?.pushNamedAndRemoveUntil(
       RoutesName.loginScreen,
       (route) => false,

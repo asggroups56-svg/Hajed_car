@@ -15,17 +15,14 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:gap/gap.dart';
 
 class LoginScreen extends StatelessWidget {
   LoginScreen({super.key});
   final _formKey = GlobalKey<FormState>();
   void _onClose(BuildContext context) {
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    } else {
-      HiveMethods.updateIsGuest(true);
-      NavigatorMethods.pushReplacementNamed(context, RoutesName.mainLayout);
-    }
+    HiveMethods.updateIsGuest(true);
+    NavigatorMethods.pushNamedAndRemoveUntil(context, RoutesName.mainLayout);
   }
 
   @override
@@ -92,9 +89,41 @@ class LoginScreen extends StatelessWidget {
                       children: [
                         Align(
                           alignment: AlignmentDirectional.topStart,
-                          child: IconButton(
-                            icon: const Icon(Icons.close),
-                            onPressed: () => _onClose(context),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () => _onClose(context),
+                              borderRadius: BorderRadius.circular(20.r),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(vertical: 6.h, horizontal: 14.w),
+                                decoration: BoxDecoration(
+                                  color: AppColor.primaryColor(context).withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(20.r),
+                                  border: Border.all(
+                                    color: AppColor.primaryColor(context).withValues(alpha: 0.25),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      AppLocaleKey.skip.tr(),
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        color: AppColor.primaryColor(context),
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.sp,
+                                      ),
+                                    ),
+                                    Gap(4.w),
+                                    Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      size: 11.sp,
+                                      color: AppColor.primaryColor(context),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                         CustomFormLoginWidget(formKey: _formKey, cubit: cubit),
