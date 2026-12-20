@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:car/core/cache/hive/hive_methods.dart';
 import 'package:car/core/custom_widgets/custom_image/custom_network_image.dart';
+import 'package:car/core/custom_widgets/custom_toast/custom_toast.dart';
 import 'package:car/core/images/app_images.dart';
 import 'package:car/core/localization/app_locale_keys.dart';
 import 'package:car/core/theme/app_colors.dart';
@@ -10,6 +13,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class FullImageGalleryScreen extends StatefulWidget {
   final List<String> images;
@@ -31,6 +37,45 @@ class _FullImageGalleryScreenState extends State<FullImageGalleryScreen> {
   late PageController _pageController;
   late ScrollController _thumbnailController;
   late int _currentIndex;
+  bool _isDownloading = false;
+
+  Future<void> _downloadCurrentImage() async {
+    if (_isDownloading || widget.images.isEmpty) return;
+    final networkUrls = widget.images.where((u) => u.startsWith('http')).toList();
+    if (networkUrls.isEmpty) return;
+
+    setState(() => _isDownloading = true);
+    try {
+      final dir = await getTemporaryDirectory();
+      final files = <XFile>[];
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+
+      for (int i = 0; i < networkUrls.length; i++) {
+        final response = await http.get(Uri.parse(networkUrls[i]));
+        if (response.statusCode == 200) {
+          final file = File('${dir.path}/car_image_${timestamp}_$i.png');
+          await file.writeAsBytes(response.bodyBytes);
+          files.add(XFile(file.path));
+        }
+      }
+
+      if (files.isNotEmpty) {
+        await SharePlus.instance.share(ShareParams(files: files));
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocaleKey.somethingWentWrong.tr())),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocaleKey.somethingWentWrong.tr())),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDownloading = false);
+    }
+  }
 
   @override
   void initState() {
@@ -106,6 +151,27 @@ class _FullImageGalleryScreenState extends State<FullImageGalleryScreen> {
             child: IconButton(
               icon: Icon(Icons.close_rounded, color: AppColor.whiteColor(context), size: 30.sp),
               onPressed: () => Navigator.pop(context),
+            ),
+          ),
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 10.h,
+            left: 20.w,
+            child: IconButton(
+              icon: _isDownloading
+                  ? SizedBox(
+                      width: 22.w,
+                      height: 22.w,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: AppColor.whiteColor(context),
+                      ),
+                    )
+                  : Icon(
+                      Icons.download_rounded,
+                      color: AppColor.whiteColor(context),
+                      size: 28.sp,
+                    ),
+              onPressed: _isDownloading ? null : _downloadCurrentImage,
             ),
           ),
           Positioned(
