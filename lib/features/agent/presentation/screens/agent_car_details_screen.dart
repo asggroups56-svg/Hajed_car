@@ -13,6 +13,8 @@ import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
 import 'package:car/core/utils/common_methods.dart';
 import 'package:car/features/agent/data/model/agent_models.dart';
+import 'package:car/features/cars/presentation/widget/full_image_gallery_screen.dart';
+import 'package:car/features/home/data/model/brand_cars_data_model.dart';
 import 'package:car/features/agent/data/model/customer_model.dart';
 import 'package:car/features/agent/presentation/cubit/agent_cubit.dart';
 import 'package:car/features/agent/presentation/screens/widget/custom_agent_car_details_info_widget.dart';
@@ -240,24 +242,99 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                 ],
 
                 flexibleSpace: FlexibleSpaceBar(
-                  background: Stack(
+                  background: GestureDetector(
+                    onTap: () {
+                      final images = <String>[
+                        if (widget.car.imageUrl.trim().isNotEmpty) widget.car.imageUrl.trim(),
+                        ...widget.car.extraImages.where(
+                          (e) => e.trim().isNotEmpty && e.trim() != widget.car.imageUrl.trim(),
+                        ),
+                      ];
+                      if (images.isEmpty) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => FullImageGalleryScreen(
+                            images: images,
+                            initialIndex: 0,
+                            car: GetBrandCarsDataModel(
+                              groupCode: 0,
+                              groupName: widget.car.brand,
+                              grName: widget.car.brand,
+                              groupParent: 0,
+                              groupLevel: 0,
+                              itemCode: widget.car.id,
+                              itemType: 0,
+                              itemName: widget.car.name,
+                              groupCode1: 0,
+                              storeCode: '',
+                              carStatus: 1,
+                              carType: 0,
+                              chassisNo: widget.car.chassisNo,
+                              bodyColor: widget.car.color,
+                              transmission: 0,
+                              cylinder: '',
+                              powerHourse: '',
+                              fuelCapacity: '',
+                              fuelType: '',
+                              seatNo: 0,
+                              doorNo: 0,
+                              addType: 0,
+                              colorCode: 0,
+                              makeYear: int.tryParse(widget.car.year.toString()) ?? 0,
+                              notifyType: 0,
+                              supplierCd: 0,
+                              buyDate: '',
+                              trNo: 0,
+                              reasonId: 0,
+                              mobileShow: true,
+                              carImage: widget.car.imageUrl,
+                              extraImages: widget.car.extraImages,
+                              color: widget.car.color,
+                              price: widget.car.price.toString(),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      widget.car.imageUrl.trim().isNotEmpty
-                          ? CustomNetworkImage(
-                              imageUrl: widget.car.imageUrl,
-                              width: double.infinity,
-                              height: double.infinity,
-                              fit: BoxFit.cover,
-                            )
-                          : Container(
-                              color: AppColor.blueColor(context).withValues(alpha: .08),
-                              child: Icon(
-                                Icons.directions_car_filled_rounded,
-                                size: 150.sp,
-                                color: AppColor.blueColor(context).withValues(alpha: .25),
-                              ),
+                      () {
+                        final images = <String>[
+                          if (widget.car.imageUrl.trim().isNotEmpty) widget.car.imageUrl.trim(),
+                          ...widget.car.extraImages.where(
+                            (e) => e.trim().isNotEmpty && e.trim() != widget.car.imageUrl.trim(),
+                          ),
+                        ];
+                        if (images.isEmpty) {
+                          return Container(
+                            color: AppColor.blueColor(context).withValues(alpha: .08),
+                            child: Icon(
+                              Icons.directions_car_filled_rounded,
+                              size: 150.sp,
+                              color: AppColor.blueColor(context).withValues(alpha: .25),
                             ),
+                          );
+                        }
+                        if (images.length == 1) {
+                          return CustomNetworkImage(
+                            imageUrl: images.first,
+                            width: double.infinity,
+                            height: double.infinity,
+                            fit: BoxFit.cover,
+                          );
+                        }
+                        return PageView.builder(
+                          itemCount: images.length,
+                          itemBuilder: (_, index) => CustomNetworkImage(
+                            imageUrl: images[index],
+                            width: double.infinity,
+                            height: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        );
+                      }(),
                       Container(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -350,6 +427,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                         ),
                       ),
                     ],
+                  ),
                   ),
                 ),
               ),

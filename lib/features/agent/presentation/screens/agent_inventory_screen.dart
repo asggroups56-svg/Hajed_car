@@ -117,6 +117,7 @@ class AgentInventoryScreenState extends State<AgentInventoryScreen>
       reservedName: car.reservedName ?? '',
       lpoNo: car.lpoNo ?? '',
       lpoDate: car.lpoDate ?? '',
+      extraImages: car.imageUrls,
       paintingsVal: car.paintingsVal,
       specificName: car.specificName,
       luxury: car.Luxury,

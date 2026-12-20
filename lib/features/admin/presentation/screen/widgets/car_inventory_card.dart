@@ -4,6 +4,7 @@ import 'package:car/core/localization/app_locale_keys.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
 import 'package:car/features/admin/presentation/screen/widgets/card_header_widget.dart';
+import 'package:car/features/cars/presentation/widget/full_image_gallery_screen.dart';
 import 'package:car/features/home/data/model/brand_cars_data_model.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -101,14 +102,33 @@ class CarInventoryCard extends StatelessWidget {
         children: [
           Stack(
             children: [
-              car.fullCarImage.isNotEmpty
-                  ? CustomNetworkImage(
-                      imageUrl: car.fullCarImage,
-                      height: 160.h,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    )
-                  : _ImagePlaceholder(),
+              GestureDetector(
+                onTap: () {
+                  final images = <String>[
+                    if (car.fullCarImage.isNotEmpty) car.fullCarImage,
+                    ...?car.extraImages?.where((e) => e.isNotEmpty && e != car.fullCarImage),
+                  ];
+                  if (images.isEmpty) return;
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => FullImageGalleryScreen(
+                        images: images,
+                        initialIndex: 0,
+                        car: car,
+                      ),
+                    ),
+                  );
+                },
+                child: car.fullCarImage.isNotEmpty
+                    ? CustomNetworkImage(
+                        imageUrl: car.fullCarImage,
+                        height: 160.h,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      )
+                    : _ImagePlaceholder(),
+              ),
               Positioned(
                 top: 10.h,
                 right: 10.w,

@@ -5,6 +5,8 @@ import 'package:car/core/services/deep_link_service.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
 import 'package:car/features/agent/data/model/agent_models.dart';
+import 'package:car/features/cars/presentation/widget/full_image_gallery_screen.dart';
+import 'package:car/features/home/data/model/brand_cars_data_model.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -39,23 +41,78 @@ class CarListCard extends StatelessWidget {
                     topLeft: Radius.circular(28.r),
                     topRight: Radius.circular(28.r),
                   ),
-                  child: Container(
-                    height: 200.h,
-                    width: double.infinity,
-                    color: AppColor.blueColor(context).withValues(alpha: 0.05),
-
-                    child: car.imageUrl.trim().isNotEmpty
-                        ? CustomNetworkImage(
-                            imageUrl: car.imageUrl,
-                            width: double.infinity,
-                            height: 200.h,
-                            fit: BoxFit.cover,
-                          )
-                        : Icon(
-                            Icons.directions_car_filled_rounded,
-                            size: 90.sp,
-                            color: AppColor.blueColor(context).withValues(alpha: .35),
+                  child: GestureDetector(
+                    onTap: () {
+                      final images = <String>[
+                        if (car.imageUrl.trim().isNotEmpty) car.imageUrl.trim(),
+                        ...car.extraImages.where(
+                          (e) => e.trim().isNotEmpty && e.trim() != car.imageUrl.trim(),
+                        ),
+                      ];
+                      if (images.isEmpty) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => FullImageGalleryScreen(
+                            images: images,
+                            initialIndex: 0,
+                            car: GetBrandCarsDataModel(
+                              groupCode: 0,
+                              groupName: car.brand,
+                              grName: car.brand,
+                              groupParent: 0,
+                              groupLevel: 0,
+                              itemCode: car.id,
+                              itemType: 0,
+                              itemName: car.name,
+                              groupCode1: 0,
+                              storeCode: '',
+                              carStatus: 1,
+                              carType: 0,
+                              chassisNo: car.chassisNo,
+                              bodyColor: car.color,
+                              transmission: 0,
+                              cylinder: '',
+                              powerHourse: '',
+                              fuelCapacity: '',
+                              fuelType: '',
+                              seatNo: 0,
+                              doorNo: 0,
+                              addType: 0,
+                              colorCode: 0,
+                              makeYear: int.tryParse(car.year.toString()) ?? 0,
+                              notifyType: 0,
+                              supplierCd: 0,
+                              buyDate: '',
+                              trNo: 0,
+                              reasonId: 0,
+                              mobileShow: true,
+                              carImage: car.imageUrl,
+                              color: car.color,
+                              price: car.price.toString(),
+                            ),
                           ),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      height: 200.h,
+                      width: double.infinity,
+                      color: AppColor.blueColor(context).withValues(alpha: 0.05),
+
+                      child: car.imageUrl.trim().isNotEmpty
+                          ? CustomNetworkImage(
+                              imageUrl: car.imageUrl,
+                              width: double.infinity,
+                              height: 200.h,
+                              fit: BoxFit.cover,
+                            )
+                          : Icon(
+                              Icons.directions_car_filled_rounded,
+                              size: 90.sp,
+                              color: AppColor.blueColor(context).withValues(alpha: .35),
+                            ),
+                    ),
                   ),
                 ),
 

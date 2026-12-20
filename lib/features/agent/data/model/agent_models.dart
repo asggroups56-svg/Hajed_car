@@ -103,6 +103,7 @@ class AgentCar {
   final String brand;
   final double price;
   final String imageUrl;
+  final List<String> extraImages;
   final CarAvailability availability;
   final String year;
   final String mileage;
@@ -139,6 +140,7 @@ class AgentCar {
     required this.brand,
     required this.price,
     required this.imageUrl,
+    this.extraImages = const [],
     required this.availability,
     required this.year,
     required this.mileage,
