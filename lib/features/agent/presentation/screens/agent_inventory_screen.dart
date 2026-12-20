@@ -115,6 +115,8 @@ class AgentInventoryScreenState extends State<AgentInventoryScreen>
       colorCode: car.colorCode?.toString(),
       customerName: car.customerName ?? '',
       reservedName: car.reservedName ?? '',
+      lpoNo: car.lpoNo ?? '',
+      lpoDate: car.lpoDate ?? '',
       paintingsVal: car.paintingsVal,
       specificName: car.specificName,
       luxury: car.Luxury,

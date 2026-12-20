@@ -204,7 +204,7 @@ class CarListCard extends StatelessWidget {
                                 Gap(6.w),
                                 Expanded(
                                   child: Text(
-                                    car.customerName,
+                                    '${AppLocaleKey.customer.tr()}: ${car.customerName}',
                                     style: AppTextStyle.bodySmall(context).copyWith(
                                       fontWeight: FontWeight.w700,
                                       color: AppColor.blackTextColor(context),
@@ -226,7 +226,7 @@ class CarListCard extends StatelessWidget {
                                 Gap(6.w),
                                 Expanded(
                                   child: Text(
-                                    car.reservedName,
+                                    '${AppLocaleKey.representative.tr()}: ${car.reservedName}',
                                     style: AppTextStyle.bodySmall(context).copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: AppColor.greyColor(context),
@@ -236,6 +236,54 @@ class CarListCard extends StatelessWidget {
                                 ),
                               ],
                             ),
+                          if (car.lpoNo.isNotEmpty) ...[
+                            if (car.customerName.isNotEmpty || car.reservedName.isNotEmpty)
+                              Gap(6.h),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.confirmation_number_rounded,
+                                  size: 14.sp,
+                                  color: AppColor.orangeColor(context),
+                                ),
+                                Gap(6.w),
+                                Expanded(
+                                  child: Text(
+                                    'رقم الحجز: ${car.lpoNo}',
+                                    style: AppTextStyle.bodySmall(context).copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColor.blackTextColor(context),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (car.lpoDate.isNotEmpty) ...[
+                            if (car.customerName.isNotEmpty ||
+                                car.reservedName.isNotEmpty ||
+                                car.lpoNo.isNotEmpty)
+                              Gap(6.h),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.calendar_month_rounded,
+                                  size: 14.sp,
+                                  color: AppColor.orangeColor(context),
+                                ),
+                                Gap(6.w),
+                                Expanded(
+                                  child: Text(
+                                    'تاريخ ووقت الحجز: ${car.lpoDate}',
+                                    style: AppTextStyle.bodySmall(context).copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColor.blackTextColor(context),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),

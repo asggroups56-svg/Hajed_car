@@ -114,6 +114,8 @@ class AgentCar {
   final String storeCode;
   final String customerName;
   final String reservedName;
+  final String lpoNo;
+  final String lpoDate;
   final String groupCode;
   final String? colorCode;
   final double? paintingsVal;
@@ -149,6 +151,8 @@ class AgentCar {
     this.storeCode = '',
     this.customerName = '',
     this.reservedName = '',
+    this.lpoNo = '',
+    this.lpoDate = '',
     this.colorCode,
     this.paintingsVal,
     this.specificName,
@@ -227,6 +231,8 @@ class AgentCar {
       costPrice: price,
       colorCode: int.tryParse(colorCode ?? '') ?? 0,
       mobileShow: true,
+      lpoNo: lpoNo.isNotEmpty ? lpoNo : null,
+      lpoDate: lpoDate.isNotEmpty ? lpoDate : null,
       paintingsVal: paintingsVal,
       specificName: specificName,
       Luxury: luxury,

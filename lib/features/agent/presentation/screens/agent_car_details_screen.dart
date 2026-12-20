@@ -720,6 +720,16 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                     child: CustomButton(
                                       radius: 12.r,
                                       onPressed: () {
+                                        final customerNo = selectedCustomer?.customerNo;
+                                        if (customerNo == null || customerNo <= 0) {
+                                          CommonMethods.showToast(
+                                            message: isArabic
+                                                ? 'يرجى اختيار عميل قبل تأكيد الحجز'
+                                                : 'Please select a customer before confirming the reservation',
+                                            type: ToastType.error,
+                                          );
+                                          return;
+                                        }
                                         if (!isTermsAccepted) {
                                           CommonMethods.showToast(
                                             message: isArabic
@@ -738,7 +748,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                             customerName: selectedCustomer?.customerName ?? '',
                                             customerPhone: phone,
                                             depositAmount: deposit,
-                                            customerNo: selectedCustomer?.customerNo,
+                                            customerNo: customerNo,
                                             reservationType: reservationType,
                                             notes: notesController.text.trim(),
                                           );
@@ -776,7 +786,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
     required String customerName,
     required String customerPhone,
     required double depositAmount,
-    int? customerNo,
+    required int customerNo,
     required int reservationType,
     required String notes,
   }) {
@@ -784,7 +794,9 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
 
     final now = DateTime.now();
     final todayStr = DateFormat('yyyy-MM-dd', 'en').format(now);
-    final DateTime expiryDateTime = now.add(_reservationDurationFor(reservationType));
+    final DateTime expiryDateTime = now.add(
+      reservationType == 2 ? const Duration(days: 2) : _reservationDurationFor(reservationType),
+    );
     final futureDateStr = DateFormat('yyyy-MM-dd', 'en').format(expiryDateTime);
 
     final itemCode = widget.car.itemCode;
@@ -827,7 +839,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
       lpono: '',
       listNo: 0,
       analytical: '',
-      customerNo: customerNo ?? 0,
+      customerNo: customerNo,
       represCode: int.tryParse(code) ?? 0,
       fDate: todayStr,
       lDate: futureDateStr,
@@ -836,8 +848,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
       taamedNo: '',
       payCond: '',
       guarFinal: 0,
-      notes:
-          'حجز من التطبيق $bookingNotes${customerName.isNotEmpty ? " - الاسم: $customerName" : ""}',
+      notes: '$bookingNotes',
       userAdd: (HiveMethods.getUserName() ?? '').substring(
         0,
         (HiveMethods.getUserName() ?? '').length.clamp(0, 50),

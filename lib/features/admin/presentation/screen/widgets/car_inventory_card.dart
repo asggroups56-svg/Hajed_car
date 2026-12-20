@@ -63,6 +63,8 @@ class CarInventoryCard extends StatelessWidget {
   final VoidCallback? onPrint;
   final VoidCallback? onCancelReservation;
   final double? advancedAmount;
+  final String? lpoNo;
+  final String? lpoDate;
   final String? transDate;
   final String? transNo;
   final double? transNet;
@@ -76,6 +78,8 @@ class CarInventoryCard extends StatelessWidget {
     this.onPrint,
     this.onCancelReservation,
     this.advancedAmount,
+    this.lpoNo,
+    this.lpoDate,
     this.transDate,
     this.transNo,
     this.transNet,
@@ -139,23 +143,22 @@ class CarInventoryCard extends StatelessWidget {
                         Gap(8.h),
                         _CardMeta(car: car, context: context),
                         Gap(10.h),
-                        car.customerName != null
-                            ? Text(
-                                ' ${AppLocaleKey.customer.tr()}: ${car.customerName ?? ''}',
-                                style: AppTextStyle.bodyMedium(context).copyWith(
-                                  color: AppColor.blackTextColor(context).withValues(alpha: 0.6),
-                                ),
-                              )
-                            : Gap(0),
-                        Gap(5.h),
-                        car.customerName != null
-                            ? Text(
-                                ' ${AppLocaleKey.representative.tr()}: ${car.reservedName ?? ''}',
-                                style: AppTextStyle.bodyMedium(context).copyWith(
-                                  color: AppColor.blackTextColor(context).withValues(alpha: 0.6),
-                                ),
-                              )
-                            : Gap(0),
+                        if (car.customerName != null && car.customerName!.trim().isNotEmpty) ...[
+                          Text(
+                            ' ${AppLocaleKey.customer.tr()}: ${car.customerName!.trim()}',
+                            style: AppTextStyle.bodyMedium(context).copyWith(
+                              color: AppColor.blackTextColor(context).withValues(alpha: 0.6),
+                            ),
+                          ),
+                          Gap(5.h),
+                        ],
+                        if (car.reservedName != null && car.reservedName!.trim().isNotEmpty)
+                          Text(
+                            ' ${AppLocaleKey.representative.tr()}: ${car.reservedName!.trim()}',
+                            style: AppTextStyle.bodyMedium(context).copyWith(
+                              color: AppColor.blackTextColor(context).withValues(alpha: 0.6),
+                            ),
+                          ),
                         Gap(10.h),
                         const Divider(height: 1),
                         Gap(10.h),
@@ -175,6 +178,46 @@ class CarInventoryCard extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                               color: Colors.orangeAccent.shade700,
                             ),
+                          ),
+                        ],
+                        if (car.carStatus == 2 && (lpoNo?.trim().isNotEmpty ?? false)) ...[
+                          Gap(6.h),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.confirmation_number_rounded,
+                                size: 14.sp,
+                                color: AppColor.primaryColor(context),
+                              ),
+                              Gap(6.w),
+                              Text(
+                                'رقم الحجز: ${lpoNo!.trim()}',
+                                style: AppTextStyle.bodySmall(context).copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColor.primaryColor(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (car.carStatus == 2 && (lpoDate?.trim().isNotEmpty ?? false)) ...[
+                          Gap(6.h),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.calendar_month_rounded,
+                                size: 14.sp,
+                                color: AppColor.primaryColor(context),
+                              ),
+                              Gap(6.w),
+                              Text(
+                                'تاريخ ووقت الحجز: ${lpoDate!.trim()}',
+                                style: AppTextStyle.bodySmall(context).copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColor.primaryColor(context),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                         if (car.carStatus == 3 && (transDate?.trim().isNotEmpty ?? false)) ...[

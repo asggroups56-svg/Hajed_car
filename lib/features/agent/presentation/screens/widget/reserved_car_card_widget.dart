@@ -89,6 +89,7 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
     final year = car.makeYear != null ? car.makeYear.toString() : '—';
     final color = car.bodyColor ?? '—';
     final lpoNo = car.lpoNo ?? '';
+    final lpoDate = car.lpoDate ?? '';
 
     return Container(
       margin: EdgeInsets.only(bottom: 14.h),
@@ -146,6 +147,29 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
                         color: AppColor.primaryColor(context),
                         fontWeight: FontWeight.w700,
                       ),
+                    ),
+                  ),
+                if (lpoDate.trim().isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.only(top: 8.h),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_month_rounded,
+                          size: 14.sp,
+                          color: AppColor.primaryColor(context),
+                        ),
+                        Gap(6.w),
+                        Expanded(
+                          child: Text(
+                            'تاريخ ووقت الحجز: ${lpoDate.trim()}',
+                            style: AppTextStyle.bodySmall(context).copyWith(
+                              color: AppColor.primaryColor(context),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],

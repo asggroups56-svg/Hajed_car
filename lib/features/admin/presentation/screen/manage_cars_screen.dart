@@ -267,6 +267,8 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                                 child: CarInventoryCard(
                                   car: car,
                                   advancedAmount: carData.advancedAmount,
+                                  lpoNo: carData.lpoNo,
+                                  lpoDate: carData.lpoDate,
                                   transDate: carData.transDate,
                                   transNo: carData.transNo,
                                   transNet: carData.transNet,

@@ -5,6 +5,7 @@ import 'package:car/core/localization/app_locale_keys.dart';
 import 'package:car/core/services/deep_link_service.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
+import 'package:car/features/cars/presentation/widget/car_360_view_screen.dart';
 import 'package:car/features/cars/presentation/widget/full_image_gallery_screen.dart';
 import 'package:car/features/favorites/presentation/view/cubit/favorites_cubit.dart';
 import 'package:car/features/home/data/model/brand_cars_data_model.dart';
@@ -62,6 +63,53 @@ class _SliverAppBarWidgetState extends State<SliverAppBarWidget> {
         ),
       ),
       actions: [
+        if (widget.carImages.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 4.w),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20.r),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => Car360ViewScreen(
+                      images: widget.carImages,
+                      carName: widget.car.itemName,
+                    ),
+                  ),
+                );
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: AppColor.primaryColor(context).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(
+                    color: AppColor.primaryColor(context).withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.threesixty_rounded,
+                      color: AppColor.primaryColor(context),
+                      size: 16.sp,
+                    ),
+                    Gap(4.w),
+                    Text(
+                      '360 View',
+                      style: AppTextStyle.bodySmall(context).copyWith(
+                        color: AppColor.primaryColor(context),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         Padding(
           padding: EdgeInsets.all(8.w),
           child: IconButton(
