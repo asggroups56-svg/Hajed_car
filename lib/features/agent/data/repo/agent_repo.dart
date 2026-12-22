@@ -26,6 +26,12 @@ abstract interface class AgentRepo {
   Future<Either<Failure, CreatOfferResponseModel>> addbookingpermission(
     CreatOfferInternalModel offer,
   );
+  Future<Either<Failure, Unit>> addCustomsCard({
+    required String itemCode,
+    required int listNo,
+    required String makeYear,
+    required int colorCode,
+  });
   Future<Either<Failure, Uint8List>> printOfferPrice({
     required int listNo,
     required int listType,
@@ -113,6 +119,30 @@ class AgentImplRepo implements AgentRepo {
         );
         final result = CreatOfferResponseModel.fromJson(response);
         return result;
+      },
+    );
+  }
+
+  @override
+  Future<Either<Failure, Unit>> addCustomsCard({
+    required String itemCode,
+    required int listNo,
+    required String makeYear,
+    required int colorCode,
+  }) async {
+    return handleDioRequest(
+      request: () async {
+        await apiConsumer.post(
+          EndPoints.addCustomsCard,
+          body: {
+            'itemcode': itemCode,
+            'listno': listNo,
+            'makeyear': makeYear,
+            'color_code': colorCode,
+          },
+          headers: {'username': Uri.encodeComponent(HiveMethods.getUserName().toString())},
+        );
+        return unit;
       },
     );
   }

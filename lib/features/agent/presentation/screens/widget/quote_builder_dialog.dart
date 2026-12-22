@@ -90,6 +90,7 @@ class _QuoteBuilderDialogState extends State<QuoteBuilderDialog> {
   CustomerModel? _selectedCustomer;
   String _paymentType = 'CSH'; // CSH = نقد, CRD = آجل
   bool _isCustomerDropdownOpen = false;
+  bool _addCustomsCard = false;
 
   int get _represNo {
     final code = HiveMethods.getUserCode() ?? '1';
@@ -221,7 +222,7 @@ class _QuoteBuilderDialogState extends State<QuoteBuilderDialog> {
     // نتابع الـ stream مباشرة — الـ pop يتم عبر widget.onSuccess
     Status lastStatus = context.read<AgentCubit>().state.bookingPermissionStatus.status;
 
-    _stateSubscription = context.read<AgentCubit>().stream.listen((state) {
+    _stateSubscription = context.read<AgentCubit>().stream.listen((state) async {
       if (!mounted || _handled) return;
       final currentStatus = state.bookingPermissionStatus.status;
       if (currentStatus == lastStatus) return;
@@ -229,9 +230,22 @@ class _QuoteBuilderDialogState extends State<QuoteBuilderDialog> {
 
       if (state.bookingPermissionStatus.isSuccess) {
         _handled = true;
-        final resMsg =
-            state.bookingPermissionStatus.data?.message ?? state.bookingPermissionStatus.message;
+        final resData = state.bookingPermissionStatus.data;
+        final resMsg = resData?.message ?? state.bookingPermissionStatus.message;
         final isArabic = HiveMethods.getLang() == 'ar';
+
+        if (_addCustomsCard) {
+          final rawUser = (HiveMethods.getUserName() ?? '').trim();
+          final username = rawUser.isNotEmpty ? rawUser : 'Admin';
+          await context.read<AgentCubit>().addCustomsCard(
+            itemCode: widget.car.itemCode?.trim() ?? '',
+            listNo: int.tryParse(resData?.listNo.trim() ?? '') ?? 0,
+            makeYear: widget.car.makeYear?.toString() ?? '',
+            colorCode: widget.car.colorCode ?? 0,
+          );
+        }
+
+        if (!mounted) return;
         final successMsg = (resMsg != null && resMsg.trim().isNotEmpty)
             ? resMsg
             : (isArabic ? 'تم الحفظ بنجاح' : 'Saved successfully');
@@ -654,6 +668,32 @@ class _QuoteBuilderDialogState extends State<QuoteBuilderDialog> {
                         hintText: AppLocaleKey.enter_spec_title_hint.tr(),
                         maxLines: 6,
                         validator: (_) => null,
+                      ),
+                      Gap(16.h),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppColor.primaryColor(context).withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(
+                            color: AppColor.primaryColor(context).withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: CheckboxListTile(
+                          value: _addCustomsCard,
+                          onChanged: (val) => setState(() => _addCustomsCard = val ?? false),
+                          activeColor: AppColor.primaryColor(context),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                          title: Text(
+                            context.locale.languageCode == 'ar'
+                                ? 'إضافة البطاقة الجمركية'
+                                : 'Add Customs Card',
+                            style: AppTextStyle.bodyMedium(context).copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColor.blackTextColor(context),
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),

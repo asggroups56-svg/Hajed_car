@@ -17,6 +17,7 @@ class EndPoints {
   static const String getofferprice = 'DeltagroupService/Cars/GetofferpriceData';
   static const String printOfferPrice = 'DeltagroupService/Cars/printofferprice';
   static const String addbookingpermission = 'DeltagroupService/Cars/Addofferprice';
+  static const String addCustomsCard = 'DeltagroupService/Cars/addCustomscard';
   static const String cancelreservedcar = 'DeltagroupService/Cars/CancelReservedCar';
   static const String sendotp = 'DeltagroupService/Cars/sendotp';
   static const String customerProfile = 'DeltagroupService/Cars/GetcustomerProfile';

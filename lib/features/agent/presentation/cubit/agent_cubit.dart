@@ -105,6 +105,20 @@ class AgentCubit extends Cubit<AgentState> {
     );
   }
 
+  Future<Either<Failure, Unit>> addCustomsCard({
+    required String itemCode,
+    required int listNo,
+    required String makeYear,
+    required int colorCode,
+  }) {
+    return agentRepo.addCustomsCard(
+      itemCode: itemCode,
+      listNo: listNo,
+      makeYear: makeYear,
+      colorCode: colorCode,
+    );
+  }
+
   Future<void> addExternalofferprice(CreatOfferModel offer) async {
     emit(state.copyWith(createOfferStatus: const StatusState.loading()));
     final result = await agentRepo.addExternalofferprice(offer);
