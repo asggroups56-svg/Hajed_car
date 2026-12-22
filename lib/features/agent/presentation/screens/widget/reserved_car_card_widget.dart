@@ -5,6 +5,8 @@ import 'package:car/core/custom_widgets/custom_sar_text.dart';
 import 'package:car/core/localization/app_locale_keys.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
+import 'package:car/core/utils/date_time_parts.dart';
+import 'package:car/core/utils/reservation_duration.dart';
 import 'package:car/features/admin/data/model/cars_response_model.dart';
 import 'package:car/features/agent/presentation/screens/widget/spec_chip_widget.dart';
 import 'package:car/features/cart/presentation/view/cubit/cart_cubit.dart';
@@ -31,7 +33,9 @@ class ReservedCarCard extends StatefulWidget {
 
 class _ReservedCarCardState extends State<ReservedCarCard> {
   Timer? _countdownTimer;
-  Duration? _remainingTime;
+  final ValueNotifier<Duration?> _remainingTime = ValueNotifier<Duration?>(
+    null,
+  );
 
   @override
   void initState() {
@@ -50,15 +54,53 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
 
   void _updateRemainingTime() {
     if (!mounted) return;
-    final expiry = context.read<CartCubit>().expiryTimeFor(widget.car.itemCode);
+    final lpoStart = ReservationWindow.tryParse(widget.car.lpoDate);
+    final explicitEnd = ReservationWindow.tryParse(widget.car.reservationEnd);
+    final bool explicitEndIsMidnight =
+        explicitEnd != null &&
+        explicitEnd.hour == 0 &&
+        explicitEnd.minute == 0 &&
+        explicitEnd.second == 0;
+    final customerName = (widget.car.customerName ?? '').toLowerCase();
+    final isBank =
+        customerName.contains('بنك') ||
+        customerName.contains('مصرف') ||
+        customerName.contains('bank') ||
+        customerName.contains('تمويل') ||
+        customerName.contains('finance');
+    final fallbackDuration = isBank
+        ? ReservationDurations.agentBankDefault
+        : ReservationDurations.agentIndividualDefault;
+
+    DateTime? resolvedEnd;
+    if (explicitEnd != null && !explicitEndIsMidnight) {
+      resolvedEnd = explicitEnd;
+    } else if (explicitEnd != null && explicitEndIsMidnight && lpoStart != null) {
+      final startDate = DateTime(lpoStart.year, lpoStart.month, lpoStart.day);
+      final endDate = DateTime(
+        explicitEnd.year,
+        explicitEnd.month,
+        explicitEnd.day,
+      );
+      final dayDiff = endDate.difference(startDate).inDays;
+      resolvedEnd = lpoStart.add(
+        dayDiff >= 3 ? Duration(days: dayDiff) : fallbackDuration,
+      );
+    } else {
+      resolvedEnd = explicitEnd ?? lpoStart?.add(fallbackDuration);
+    }
+
+    final expiry =
+        context.read<CartCubit>().expiryTimeFor(widget.car.itemCode) ??
+        resolvedEnd;
     final remaining = expiry?.difference(DateTime.now());
     final updatedRemaining = remaining == null
         ? null
         : remaining.isNegative
         ? Duration.zero
         : remaining;
-    if (_remainingTime != updatedRemaining) {
-      setState(() => _remainingTime = updatedRemaining);
+    if (_remainingTime.value != updatedRemaining) {
+      _remainingTime.value = updatedRemaining;
     }
   }
 
@@ -72,6 +114,7 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _remainingTime.dispose();
     super.dispose();
   }
 
@@ -82,21 +125,28 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
     final onDetailsTap = widget.onDetailsTap;
     final carName = car.itemName ?? AppLocaleKey.agentUnnamedCar.tr();
     final price = car.costPrice ?? 0.0;
-    final advancedAmount = car.ADVANCED_AMOUNT != null
-        ? double.tryParse(car.ADVANCED_AMOUNT!) ?? 0.0
-        : 0.0;
+    final advancedAmount =
+        car.advancedAmount ??
+        (car.ADVANCED_AMOUNT != null
+            ? double.tryParse(car.ADVANCED_AMOUNT!) ?? 0.0
+            : 0.0);
     final chassisNo = car.chassisNo ?? '—';
     final year = car.makeYear != null ? car.makeYear.toString() : '—';
     final color = car.bodyColor ?? '—';
     final lpoNo = car.lpoNo ?? '';
     final lpoDate = car.lpoDate ?? '';
+    final lpoDateTime = DateTimeParts.split(lpoDate);
+    final customerName = car.customerName?.trim() ?? '';
+    final reservedName = car.reservedName?.trim() ?? '';
 
     return Container(
       margin: EdgeInsets.only(bottom: 14.h),
       decoration: BoxDecoration(
         color: AppColor.cardColor(context),
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: AppColor.borderColor(context).withValues(alpha: 0.15)),
+        border: Border.all(
+          color: AppColor.borderColor(context).withValues(alpha: 0.15),
+        ),
         boxShadow: [
           BoxShadow(
             color: AppColor.blackColor(context).withValues(alpha: 0.03),
@@ -114,99 +164,203 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 5.h,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF10B981).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.check_circle_rounded, color: const Color(0xFF10B981), size: 14.sp),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: const Color(0xFF10B981),
+                        size: 14.sp,
+                      ),
                       Gap(6.w),
                       Text(
                         AppLocaleKey.agentReserved.tr(),
-                        style: AppTextStyle.bodySmall(
-                          context,
-                        ).copyWith(color: const Color(0xFF10B981), fontWeight: FontWeight.w700),
+                        style: AppTextStyle.bodySmall(context).copyWith(
+                          color: const Color(0xFF10B981),
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 if (lpoNo.isNotEmpty)
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10.w,
+                      vertical: 5.h,
+                    ),
                     decoration: BoxDecoration(
-                      color: AppColor.primaryColor(context).withValues(alpha: 0.08),
+                      color: AppColor.primaryColor(
+                        context,
+                      ).withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8.r),
                     ),
                     child: Text(
-                      '${AppLocaleKey.reservationNumber.tr()}: $lpoNo',
+                      '${AppLocaleKey.reservationNumber.tr()} $lpoNo',
                       style: AppTextStyle.bodySmall(context).copyWith(
                         color: AppColor.primaryColor(context),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                if (lpoDate.trim().isNotEmpty)
-                  Padding(
-                    padding: EdgeInsets.only(top: 8.h),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_month_rounded,
-                          size: 14.sp,
-                          color: AppColor.primaryColor(context),
-                        ),
-                        Gap(6.w),
-                        Expanded(
-                          child: Text(
-                            'تاريخ ووقت الحجز: ${lpoDate.trim()}',
-                            style: AppTextStyle.bodySmall(context).copyWith(
-                              color: AppColor.primaryColor(context),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
               ],
             ),
-
-            if (_remainingTime != null) ...[
-              Gap(12.h),
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-                decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(color: Colors.orange.withValues(alpha: 0.25)),
-                ),
+            if (customerName.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 8.h),
                 child: Row(
                   children: [
-                    Icon(Icons.timer_outlined, size: 18.sp, color: Colors.orange.shade800),
-                    Gap(8.w),
+                    Icon(
+                      Icons.person_rounded,
+                      size: 14.sp,
+                      color: AppColor.primaryColor(context),
+                    ),
+                    Gap(6.w),
                     Expanded(
                       child: Text(
-                        AppLocaleKey.reservationDuration.tr(),
-                        style: AppTextStyle.bodySmall(
-                          context,
-                        ).copyWith(color: Colors.orange.shade900, fontWeight: FontWeight.w600),
+                        '${AppLocaleKey.customer.tr()} $customerName',
+                        style: AppTextStyle.bodySmall(context).copyWith(
+                          color: AppColor.primaryColor(context),
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    Text(
-                      _formatDuration(_remainingTime!),
-                      style: AppTextStyle.bodyMedium(
-                        context,
-                      ).copyWith(color: Colors.orange.shade900, fontWeight: FontWeight.w800),
                     ),
                   ],
                 ),
               ),
-            ],
+            if (reservedName.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 6.h),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.badge_rounded,
+                      size: 14.sp,
+                      color: AppColor.greyColor(context),
+                    ),
+                    Gap(6.w),
+                    Expanded(
+                      child: Text(
+                        '${AppLocaleKey.representative.tr()} $reservedName',
+                        style: AppTextStyle.bodySmall(context).copyWith(
+                          color: AppColor.greyColor(context),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (lpoDateTime.hasDate)
+              Padding(
+                padding: EdgeInsets.only(top: 8.h),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_month_rounded,
+                      size: 14.sp,
+                      color: AppColor.primaryColor(context),
+                    ),
+                    Gap(6.w),
+                    Expanded(
+                      child: Text(
+                        '${AppLocaleKey.reservationDate.tr()} ${lpoDateTime.date}',
+                        style: AppTextStyle.bodySmall(context).copyWith(
+                          color: AppColor.primaryColor(context),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (lpoDateTime.hasTime)
+              Padding(
+                padding: EdgeInsets.only(top: 6.h),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.access_time_rounded,
+                      size: 14.sp,
+                      color: AppColor.primaryColor(context),
+                    ),
+                    Gap(6.w),
+                    Expanded(
+                      child: Text(
+                        '${AppLocaleKey.reservationTime.tr()} ${lpoDateTime.time}',
+                        style: AppTextStyle.bodySmall(context).copyWith(
+                          color: AppColor.primaryColor(context),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+            ValueListenableBuilder<Duration?>(
+              valueListenable: _remainingTime,
+              builder: (context, remainingTime, child) {
+                if (remainingTime == null) return const SizedBox.shrink();
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Gap(12.h),
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 10.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: Colors.orange.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.timer_outlined,
+                            size: 18.sp,
+                            color: Colors.orange.shade800,
+                          ),
+                          Gap(8.w),
+                          Expanded(
+                            child: Text(
+                              AppLocaleKey.reservationDuration.tr(),
+                              style: AppTextStyle.bodySmall(context).copyWith(
+                                color: Colors.orange.shade900,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            _formatDuration(remainingTime),
+                            style: AppTextStyle.bodyMedium(context).copyWith(
+                              color: Colors.orange.shade900,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
             Gap(12.h),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,7 +369,9 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
                   width: 64.w,
                   height: 64.w,
                   decoration: BoxDecoration(
-                    color: AppColor.primaryColor(context).withValues(alpha: 0.08),
+                    color: AppColor.primaryColor(
+                      context,
+                    ).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(14.r),
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -260,7 +416,9 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
                           Gap(4.w),
                           Expanded(
                             child: Text(
-                              AppLocaleKey.agentChassisLabel.tr(namedArgs: {'chassis': chassisNo}),
+                              AppLocaleKey.agentChassisLabel.tr(
+                                namedArgs: {'chassis': chassisNo},
+                              ),
                               style: AppTextStyle.bodySmall(context).copyWith(
                                 color: AppColor.greyColor(context),
 
@@ -308,7 +466,9 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
                     Container(
                       height: 24.h,
                       width: 1,
-                      color: AppColor.borderColor(context).withValues(alpha: 0.2),
+                      color: AppColor.borderColor(
+                        context,
+                      ).withValues(alpha: 0.2),
                     ),
                     Expanded(
                       child: SpecChip(
@@ -331,13 +491,15 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
                       children: [
                         Text(
                           AppLocaleKey.agentCarValue.tr(),
-                          style: AppTextStyle.bodySmall(
-                            context,
-                          ).copyWith(color: AppColor.greyColor(context), fontSize: 11.sp),
+                          style: AppTextStyle.bodySmall(context).copyWith(
+                            color: AppColor.greyColor(context),
+                            fontSize: 11.sp,
+                          ),
                         ),
                         Gap(2.h),
                         ValueWithCurrencyIcon(
-                          text: '${price.toStringAsFixed(0)} ${AppLocaleKey.agentCurrencySar.tr()}',
+                          text:
+                              '${price.toStringAsFixed(0)} ${AppLocaleKey.agentCurrencySar.tr()}',
                           textStyle: AppTextStyle.titleMedium(context).copyWith(
                             color: AppColor.primaryColor(context),
                             fontWeight: FontWeight.w900,
@@ -353,9 +515,10 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
                       children: [
                         Text(
                           AppLocaleKey.ADVANCED_AMOUNT.tr(),
-                          style: AppTextStyle.bodySmall(
-                            context,
-                          ).copyWith(color: AppColor.greyColor(context), fontSize: 11.sp),
+                          style: AppTextStyle.bodySmall(context).copyWith(
+                            color: AppColor.greyColor(context),
+                            fontSize: 11.sp,
+                          ),
                         ),
                         Gap(2.h),
                         ValueWithCurrencyIcon(
@@ -386,15 +549,25 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
                     ),
                     label: Text(
                       AppLocaleKey.cancelReservation.tr(),
-                      style: AppTextStyle.bodySmall(
-                        context,
-                      ).copyWith(color: AppColor.redColor(context), fontWeight: FontWeight.w700),
+                      style: AppTextStyle.bodySmall(context).copyWith(
+                        color: AppColor.redColor(context),
+                        fontWeight: FontWeight.w700,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColor.redColor(context).withValues(alpha: 0.3)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                      side: BorderSide(
+                        color: AppColor.redColor(
+                          context,
+                        ).withValues(alpha: 0.3),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.w,
+                        vertical: 8.h,
+                      ),
                     ),
                   ),
                 ),
@@ -409,16 +582,22 @@ class _ReservedCarCardState extends State<ReservedCarCard> {
                     ),
                     label: Text(
                       AppLocaleKey.agentDetails.tr(),
-                      style: AppTextStyle.bodySmall(
-                        context,
-                      ).copyWith(color: AppColor.whiteColor(context), fontWeight: FontWeight.w700),
+                      style: AppTextStyle.bodySmall(context).copyWith(
+                        color: AppColor.whiteColor(context),
+                        fontWeight: FontWeight.w700,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.primaryColor(context),
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 8.h,
+                      ),
                     ),
                   ),
                 ),

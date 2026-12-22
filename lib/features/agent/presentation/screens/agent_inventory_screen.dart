@@ -32,6 +32,9 @@ class AgentInventoryScreenState extends State<AgentInventoryScreen>
 
   void refresh() {
     final status = _tabController.index + 1;
+    // The inventory screen shows all cars for the selected status (available
+    // or reserved). Representative-specific bookings are shown on the
+    // "My Bookings" screen instead.
     context.read<AdminCubit>().getCarsStatus(status, null);
   }
 
@@ -118,6 +121,9 @@ class AgentInventoryScreenState extends State<AgentInventoryScreen>
       lpoNo: car.lpoNo ?? '',
       lpoDate: car.lpoDate ?? '',
       extraImages: car.imageUrls,
+      advancedAmount:
+          car.advancedAmount ??
+          double.tryParse(car.ADVANCED_AMOUNT?.toString() ?? ''),
       paintingsVal: car.paintingsVal,
       specificName: car.specificName,
       luxury: car.Luxury,

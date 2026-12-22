@@ -19,6 +19,11 @@ class CartCubit extends Cubit<CartState> {
   bool _isAgentBookings = false;
   int _loadRequestId = 0;
 
+  /// Locally created agent reservations awaiting the reservations endpoint.
+  /// They are merged into server results so a freshly reserved car appears in
+  /// "My Bookings" immediately, even if the backend list lags behind.
+  final Map<String, admin.CarModel> _pendingAgentReservations = {};
+
   CartCubit({required this.adminRepo, required this.homeRepo}) : super(CartState.initial()) {
     _reservationService = CartReservationService(homeRepo: homeRepo);
     loadReservedCars();
@@ -28,25 +33,35 @@ class CartCubit extends Cubit<CartState> {
 
   Future<void> loadReservedCars({bool isAgent = false}) async {
     final requestId = ++_loadRequestId;
-    if (_isAgentBookings != isAgent) {
+    final bool scopeChanged = _isAgentBookings != isAgent;
+    if (scopeChanged) {
       _reservationService.disposeAll();
     }
     _isAgentBookings = isAgent;
     if (HiveMethods.isGuest()) {
+      if (isAgent) _pendingAgentReservations.clear();
       emit(state.copyWith(isLoading: false, reservedCars: []));
       return;
     }
 
     final String? userCode = HiveMethods.getcode();
     final int? customerNo = isAgent ? null : int.tryParse(userCode ?? '');
-    final int? represCode = isAgent ? int.tryParse(HiveMethods.getRepresentativeNo() ?? '') : null;
+    final int? represCode = isAgent
+        ? int.tryParse(HiveMethods.getRepresentativeCode() ?? '')
+        : null;
 
     if (!isAgent && customerNo == null) {
       emit(state.copyWith(isLoading: false, reservedCars: []));
       return;
     }
 
-    emit(state.copyWith(isLoading: true, errorMessage: null));
+    emit(
+      state.copyWith(
+        isLoading: true,
+        errorMessage: null,
+        reservedCars: scopeChanged ? const [] : null,
+      ),
+    );
 
     final result = await adminRepo.getCars(2, customerNo, represCode: represCode);
 
@@ -57,10 +72,92 @@ class CartCubit extends Cubit<CartState> {
       },
       (carsModel) {
         if (requestId != _loadRequestId || isClosed) return;
-        final cars = carsModel.data;
+        final cars = _mergePendingReservations(carsModel.data, isAgent: isAgent);
         _scheduleAllTimers(cars);
-        emit(state.copyWith(isLoading: false, reservedCars: cars));
+        emit(
+          state.copyWith(
+            isLoading: false,
+            reservedCars: cars,
+            errorMessage: null,
+          ),
+        );
       },
+    );
+  }
+
+  List<admin.CarModel> _mergePendingReservations(
+    List<admin.CarModel> serverCars, {
+    required bool isAgent,
+  }) {
+    if (!isAgent || _pendingAgentReservations.isEmpty) return serverCars;
+
+    final merged = <admin.CarModel>[...serverCars];
+    for (final entry in _pendingAgentReservations.entries.toList()) {
+      final index = merged.indexWhere((car) => car.itemCode == entry.key);
+      if (index < 0) {
+        merged.insert(0, entry.value);
+        continue;
+      }
+
+      final serverCar = merged[index];
+      final bool serverHasBookingDetails =
+          (serverCar.lpoNo?.trim().isNotEmpty ?? false) ||
+          (serverCar.lpoDate?.trim().isNotEmpty ?? false);
+      if (!serverHasBookingDetails && _hasReservationDetails(entry.value)) {
+        // Keep the complete locally built reservation until the backend
+        // list catches up with the booking details.
+        merged[index] = entry.value;
+      } else {
+        _pendingAgentReservations.remove(entry.key);
+      }
+    }
+    return merged;
+  }
+
+  bool _hasReservationDetails(admin.CarModel car) {
+    return (car.lpoNo?.trim().isNotEmpty ?? false) ||
+        (car.lpoDate?.trim().isNotEmpty ?? false) ||
+        (car.customerName?.trim().isNotEmpty ?? false) ||
+        (car.ADVANCED_AMOUNT?.trim().isNotEmpty ?? false) ||
+        (car.advancedAmount != null && car.advancedAmount! > 0);
+  }
+
+  /// Immediately adds/replaces [car] in the reserved-cars list and schedules
+  /// its expiry timer. Used right after a successful reservation so the
+  /// reservation section reflects the new booking without waiting for a
+  /// follow-up API round-trip.
+  void upsertReservedCar(admin.CarModel car, {bool isAgent = false}) {
+    final bool scopeChanged = _isAgentBookings != isAgent;
+    if (scopeChanged) {
+      _reservationService.disposeAll();
+    }
+    _isAgentBookings = isAgent;
+
+    final String? itemCode = car.itemCode;
+    if (isAgent && itemCode != null && itemCode.isNotEmpty) {
+      _pendingAgentReservations[itemCode] = car;
+    }
+
+    final cars = scopeChanged ? <admin.CarModel>[] : <admin.CarModel>[...state.reservedCars];
+    final index = cars.indexWhere((c) => c.itemCode == car.itemCode);
+    if (index >= 0) {
+      cars[index] = car;
+    } else {
+      cars.insert(0, car);
+    }
+
+    emit(
+      state.copyWith(
+        isLoading: false,
+        errorMessage: null,
+        reservedCars: cars,
+      ),
+    );
+
+    _reservationService.scheduleExpiryForModel(
+      car: car,
+      onExpired: () => _onItemExpired(car),
+      isAgent: isAgent,
     );
   }
 
@@ -74,9 +171,9 @@ class CartCubit extends Cubit<CartState> {
     final int customerNo = HiveMethods.getUserCode() != null
         ? int.tryParse(HiveMethods.getUserCode()!) ?? 0
         : 0;
-    final int represCode = HiveMethods.getRepresentativeNo() != null
-        ? int.tryParse(HiveMethods.getRepresentativeNo()!) ?? 0
-        : 0;
+    final int represCode = _isAgentBookings
+        ? int.tryParse(HiveMethods.getRepresentativeCode() ?? '') ?? 0
+        : int.tryParse(HiveMethods.getRepresentativeNo() ?? '') ?? 0;
     final model = CancelReservedCarModel(
       lpoNo: lpoNo,
       itemCode: car.itemCode ?? '',
@@ -106,6 +203,10 @@ class CartCubit extends Cubit<CartState> {
         if (kDebugMode) {
           debugPrint('[CartCubit] cancelReservation success: ${response.msg}');
         }
+        final key = car.itemCode;
+        if (_isAgentBookings && key != null && key.isNotEmpty) {
+          _pendingAgentReservations.remove(key);
+        }
         final msg = response.msg.isNotEmpty ? response.msg : 'تم إلغاء الحجز بنجاح';
         emit(state.copyWith(cancellationMessage: msg));
         unawaited(
@@ -126,6 +227,10 @@ class CartCubit extends Cubit<CartState> {
   // ─── Remove locally only (no endpoint – e.g., after auto-cancel) ─────────
 
   void removeFromCart(admin.CarModel car) {
+    final key = car.itemCode;
+    if (_isAgentBookings && key != null && key.isNotEmpty) {
+      _pendingAgentReservations.remove(key);
+    }
     _reservationService.cancelTimer({
       'itemCode': car.itemCode,
       'name': car.itemName,
@@ -139,6 +244,7 @@ class CartCubit extends Cubit<CartState> {
 
   void clearCart() {
     _reservationService.disposeAll();
+    _pendingAgentReservations.clear();
     emit(CartState.initial());
   }
 
@@ -168,6 +274,19 @@ class CartCubit extends Cubit<CartState> {
   void _onItemExpired(admin.CarModel car) {
     if (kDebugMode) {
       debugPrint('[CartCubit] Item expired, removing from cart: ${car.itemCode}');
+    }
+
+    final key = car.itemCode;
+    if (_isAgentBookings && key != null && key.isNotEmpty) {
+      _pendingAgentReservations.remove(key);
+    }
+    if (!isClosed && key != null && key.isNotEmpty) {
+      final remaining = state.reservedCars
+          .where((item) => item.itemCode != key)
+          .toList();
+      if (remaining.length != state.reservedCars.length) {
+        emit(state.copyWith(reservedCars: remaining));
+      }
     }
 
     // Refresh the reserved-cars list from API.

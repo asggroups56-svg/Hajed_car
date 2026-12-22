@@ -21,6 +21,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'core/routes/app_routers_import.dart';
 import 'core/routes/routes_name.dart';
 import 'core/theme/style.dart';
+import 'core/utils/media_query_sanitizer.dart';
 
 class CarApp extends StatefulWidget {
   const CarApp({super.key});
@@ -87,9 +88,16 @@ class _CarAppState extends State<CarApp> {
                     navigatorKey: AppRouters.navigatorKey,
                     builder: (context, child) {
                       final botToastBuilder = BotToastInit();
-                      return botToastBuilder(
-                        context,
-                        SecurityLockWrapper(child: InternetConnectivityWrapper(child: child!)),
+                      // Guard every route and overlay against the transient
+                      // negative keyboard insets reported by the iOS engine.
+                      return MediaQuery(
+                        data: sanitizeKeyboardInsets(MediaQuery.of(context)),
+                        child: botToastBuilder(
+                          context,
+                          SecurityLockWrapper(
+                            child: InternetConnectivityWrapper(child: child!),
+                          ),
+                        ),
                       );
                     },
                     navigatorObservers: [BotToastNavigatorObserver()],

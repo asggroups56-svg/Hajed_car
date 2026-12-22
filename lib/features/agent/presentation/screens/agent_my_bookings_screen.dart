@@ -34,7 +34,7 @@ class _AgentMyBookingsScreenState extends State<AgentMyBookingsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refreshBookings();
+      if (mounted) _refreshBookings();
     });
   }
 
@@ -81,24 +81,24 @@ class _AgentMyBookingsScreenState extends State<AgentMyBookingsScreen> {
           }
         },
         builder: (context, state) {
-          if (state.isLoading) {
-            return LoadingState(context: context);
+          if (state.isLoading && state.reservedCars.isEmpty) {
+            return RefreshIndicator(
+              onRefresh: () async => _refreshBookings(),
+              color: AppColor.primaryColor(context),
+              child: LoadingState(context: context),
+            );
           }
 
-          final allReservedCars = state.reservedCars;
-          final filteredCars = allReservedCars.where((car) {
-            if (_searchQuery.trim().isEmpty) return true;
-            final query = _searchQuery.toLowerCase().trim();
-            final name = car.itemName?.toLowerCase() ?? '';
-            final chassis = car.chassisNo?.toLowerCase() ?? '';
-            final lpo = car.lpoNo?.toLowerCase() ?? '';
-            final color = car.bodyColor?.toLowerCase() ?? '';
-            final customer = car.customerName?.toLowerCase() ?? '';
-            return name.contains(query) ||
-                chassis.contains(query) ||
-                lpo.contains(query) ||
-                color.contains(query) ||
-                customer.contains(query);
+          final query = _searchQuery.toLowerCase().trim();
+          final filteredCars = state.reservedCars.where((car) {
+            if (query.isEmpty) return true;
+            return [
+              car.itemName,
+              car.chassisNo,
+              car.lpoNo,
+              car.bodyColor,
+              car.customerName,
+            ].any((value) => value?.toLowerCase().contains(query) ?? false);
           }).toList();
 
           final double totalPrice = filteredCars.fold(
@@ -109,102 +109,99 @@ class _AgentMyBookingsScreenState extends State<AgentMyBookingsScreen> {
           return RefreshIndicator(
             onRefresh: () async => _refreshBookings(),
             color: AppColor.primaryColor(context),
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
-                  child: Column(
-                    children: [
-                      Container(
-                        height: 48.h,
-                        decoration: BoxDecoration(
-                          color: AppColor.cardColor(context),
-                          borderRadius: BorderRadius.circular(14.r),
-                          border: Border.all(
-                            color: AppColor.borderColor(context).withValues(alpha: 0.15),
-                          ),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
+                    child: Column(
+                      children: [
+                        _buildSearchField(context),
+                        Gap(12.h),
+                        SummaryKPIBannerCardWidget(
+                          filteredCars: filteredCars,
+                          totalPrice: totalPrice,
                         ),
-                        child: Row(
-                          children: [
-                            Gap(14.w),
-                            Icon(
-                              Icons.search_rounded,
-                              color: AppColor.greyColor(context),
-                              size: 20.sp,
-                            ),
-                            Gap(10.w),
-                            Expanded(
-                              child: TextFormField(
-                                controller: _searchController,
-                                onChanged: (val) {
-                                  setState(() {
-                                    _searchQuery = val;
-                                  });
-                                },
-                                style: AppTextStyle.bodyMedium(
-                                  context,
-                                ).copyWith(color: AppColor.blackTextColor(context)),
-                                decoration: InputDecoration(
-                                  hintText: AppLocaleKey.agentSearchBookingsHint.tr(),
-                                  hintStyle: AppTextStyle.bodyMedium(
-                                    context,
-                                  ).copyWith(color: AppColor.hintColor(context), fontSize: 13.sp),
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                ),
-                              ),
-                            ),
-                            if (_searchQuery.isNotEmpty)
-                              IconButton(
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: AppColor.greyColor(context),
-                                  size: 18.sp,
-                                ),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() {
-                                    _searchQuery = '';
-                                  });
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                      Gap(12.h),
-                      SummaryKPIBannerCardWidget(
-                        filteredCars: filteredCars,
-                        totalPrice: totalPrice,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-                Expanded(
-                  child: filteredCars.isEmpty
-                      ? EmptyState(
-                          title: AppLocaleKey.agentNoBookingsFound.tr(),
-                          subtitle: AppLocaleKey.agentNoBookingsFound.tr(),
-                        )
-                      : ListView.builder(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
-                          itemCount: filteredCars.length,
-                          itemBuilder: (context, index) {
-                            final car = filteredCars[index];
-                            return ReservedCarCard(
-                              key: ValueKey(car.itemCode ?? index.toString()),
-                              car: car,
-                              onCancelTap: () => _handleCancelCar(context, car),
-                              onDetailsTap: () => _navigateToDetails(context, car),
-                            );
-                          },
-                        ),
-                ),
+                if (filteredCars.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(
+                      scrollable: false,
+                      title: AppLocaleKey.agentNoBookingsFound.tr(),
+                      subtitle: AppLocaleKey.agentNoBookingsFound.tr(),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final car = filteredCars[index];
+                          return ReservedCarCard(
+                            key: ValueKey(car.itemCode ?? index.toString()),
+                            car: car,
+                            onCancelTap: () => _handleCancelCar(context, car),
+                            onDetailsTap: () => _navigateToDetails(context, car),
+                          );
+                        },
+                        childCount: filteredCars.length,
+                      ),
+                    ),
+                  ),
               ],
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildSearchField(BuildContext context) {
+    return Container(
+      height: 48.h,
+      decoration: BoxDecoration(
+        color: AppColor.cardColor(context),
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColor.borderColor(context).withValues(alpha: 0.15)),
+      ),
+      child: Row(
+        children: [
+          Gap(14.w),
+          Icon(Icons.search_rounded, color: AppColor.greyColor(context), size: 20.sp),
+          Gap(10.w),
+          Expanded(
+            child: TextFormField(
+              controller: _searchController,
+              onChanged: (val) => setState(() => _searchQuery = val),
+              style: AppTextStyle.bodyMedium(
+                context,
+              ).copyWith(color: AppColor.blackTextColor(context)),
+              decoration: InputDecoration(
+                hintText: AppLocaleKey.agentSearchBookingsHint.tr(),
+                hintStyle: AppTextStyle.bodyMedium(
+                  context,
+                ).copyWith(color: AppColor.hintColor(context), fontSize: 13.sp),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          if (_searchQuery.isNotEmpty)
+            IconButton(
+              icon: Icon(Icons.close_rounded, color: AppColor.greyColor(context), size: 18.sp),
+              onPressed: () {
+                _searchController.clear();
+                setState(() => _searchQuery = '');
+              },
+            ),
+        ],
       ),
     );
   }
@@ -242,6 +239,12 @@ class _AgentMyBookingsScreenState extends State<AgentMyBookingsScreen> {
       colorCode: car.colorCode?.toString(),
       customerName: car.customerName ?? '',
       reservedName: car.reservedName ?? '',
+      lpoNo: car.lpoNo ?? '',
+      lpoDate: car.lpoDate ?? '',
+      extraImages: car.imageUrls,
+      advancedAmount:
+          car.advancedAmount ??
+          double.tryParse(car.ADVANCED_AMOUNT?.toString() ?? ''),
       paintingsVal: car.paintingsVal,
       specificName: car.specificName,
       luxury: car.Luxury,

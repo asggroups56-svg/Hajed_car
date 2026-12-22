@@ -387,6 +387,18 @@ class HiveMethods {
     return _box.get('REPRES_NO', defaultValue: '');
   }
 
+  /// Representative number used to associate and filter representative
+  /// bookings. Falls back to the login code when the backend returns an empty
+  /// `REPRES_NO` for an agent account, so the booking request and the
+  /// representative's bookings views always filter with the same value.
+  static String? getRepresentativeCode() {
+    final represNo = (getRepresentativeNo() ?? '').trim();
+    if (represNo.isNotEmpty) return represNo;
+    final code = (getcode() ?? '').trim();
+    if (code.isNotEmpty) return code;
+    return getUserCode();
+  }
+
   static String? getVatNumber() {
     return _box.get('VAT_SERIAL', defaultValue: '');
   }

@@ -1399,6 +1399,15 @@ class AppLocaleKey {
   static const String didNotReceiveCode = 'didNotReceiveCode';
   static const String about = 'about';
   static const String reservationDuration = 'reservationDuration';
+  static const String reservationDurationLabel = 'reservation_duration_label';
+  static const String reservationDurationHours = 'reservation_duration_hours';
+  static const String reservationDurationMinutes = 'reservation_duration_minutes';
+  static const String reservationDurationDays = 'reservation_duration_days';
+  static const String reservationDurationOneDay = 'reservation_duration_one_day';
+  static const String reservationValidFor = 'reservation_valid_for';
+  static const String reservationAllowedRange = 'reservation_allowed_range';
+  static const String reservationDurationForType = 'reservation_duration_for_type';
+  static const String cancelReservationMsgDynamic = 'cancelReservationMsgDynamic';
   static const String hours = 'hours';
   static const String minutes = 'minutes';
   static const String seconds = 'seconds';
@@ -1556,6 +1565,10 @@ class AppLocaleKey {
   static const String extraPackageValueWithVat = 'extra_package_value_with_vat';
   static const String agentSellingPriceWithVat = 'agent_selling_price_with_vat';
   static const String reservationNumber = 'reservation_number';
+  static const String reservationDate = 'reservation_date';
+  static const String reservationTime = 'reservation_time';
+  static const String saleDate = 'sale_date';
+  static const String saleTime = 'sale_time';
   static const String adNumber = 'ad_number';
   static const String agentSearchBookingsHint = 'agent_search_bookings_hint';
   static const String agentTotalReservedCars = 'agent_total_reserved_cars';

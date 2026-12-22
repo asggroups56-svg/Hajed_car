@@ -4,6 +4,7 @@ import 'package:car/core/localization/app_locale_keys.dart';
 import 'package:car/core/services/deep_link_service.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
+import 'package:car/core/utils/date_time_parts.dart';
 import 'package:car/features/agent/data/model/agent_models.dart';
 import 'package:car/features/cars/presentation/widget/full_image_gallery_screen.dart';
 import 'package:car/features/home/data/model/brand_cars_data_model.dart';
@@ -22,6 +23,7 @@ class CarListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final availabilityColor = car.getAvailabilityColor(context);
     final double priceWithVat = car.priceWithVat;
+    final lpoDateTime = DateTimeParts.split(car.lpoDate);
     return GestureDetector(
       onTap: onTap,
       child: Card(
@@ -316,7 +318,7 @@ class CarListCard extends StatelessWidget {
                               ],
                             ),
                           ],
-                          if (car.lpoDate.isNotEmpty) ...[
+                          if (lpoDateTime.hasDate) ...[
                             if (car.customerName.isNotEmpty ||
                                 car.reservedName.isNotEmpty ||
                                 car.lpoNo.isNotEmpty)
@@ -331,7 +333,29 @@ class CarListCard extends StatelessWidget {
                                 Gap(6.w),
                                 Expanded(
                                   child: Text(
-                                    'تاريخ ووقت الحجز: ${car.lpoDate}',
+                                    '${AppLocaleKey.reservationDate.tr()} ${lpoDateTime.date}',
+                                    style: AppTextStyle.bodySmall(context).copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColor.blackTextColor(context),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (lpoDateTime.hasTime) ...[
+                            Gap(6.h),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.access_time_rounded,
+                                  size: 14.sp,
+                                  color: AppColor.orangeColor(context),
+                                ),
+                                Gap(6.w),
+                                Expanded(
+                                  child: Text(
+                                    '${AppLocaleKey.reservationTime.tr()} ${lpoDateTime.time}',
                                     style: AppTextStyle.bodySmall(context).copyWith(
                                       fontWeight: FontWeight.w700,
                                       color: AppColor.blackTextColor(context),

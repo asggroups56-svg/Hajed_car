@@ -7,6 +7,7 @@ import 'package:car/core/services/notification_service.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
 import 'package:car/core/utils/common_methods.dart';
+import 'package:car/core/utils/reservation_duration.dart';
 import 'package:car/core/utils/saudi_phone_number.dart';
 import 'package:car/features/admin/data/model/cars_response_model.dart' as admin;
 import 'package:car/features/admin/data/model/representative_model.dart';
@@ -58,6 +59,8 @@ class _CarReservationScreenState extends State<CarReservationScreen> {
   final TextEditingController _financePhoneController = TextEditingController();
   final ValueNotifier<bool> _whatsappNotifier = ValueNotifier(true);
   final ValueNotifier<String?> _selectedCityNotifier = ValueNotifier('الرياض');
+  Duration _reservationDuration = ReservationDurations.customerDefault;
+  DateTime? _reservationStartedAt;
   double _totalPrice = 0.0;
   static const String _depositAmountValue = String.fromEnvironment(
     'RESERVATION_DEPOSIT_AMOUNT',
@@ -354,11 +357,11 @@ class _CarReservationScreenState extends State<CarReservationScreen> {
     }
     _cashPhoneController.text = phone;
     if (mounted) setState(() => _isLoading = true);
-    final todayStr = DateFormat('yyyy-MM-dd', 'en').format(DateTime.now());
-    final futureStr = DateFormat(
-      'yyyy-MM-dd',
-      'en',
-    ).format(DateTime.now().add(const Duration(days: 1)));
+    final now = DateTime.now();
+    _reservationStartedAt = now;
+    final reservationWindow = ReservationWindow(startsAt: now, duration: _reservationDuration);
+    final todayStr = reservationWindow.startIso;
+    final futureStr = reservationWindow.endIso;
     final storeCodeVal = int.tryParse(widget.car.storeCode) ?? 1;
     final code = HiveMethods.getcode() ?? '';
     final represCode =
@@ -456,7 +459,8 @@ class _CarReservationScreenState extends State<CarReservationScreen> {
                   storeCode: widget.car.storeCode.toString(),
                   costPrice: widget.car.price is num ? (widget.car.price as num).toDouble() : null,
                 ),
-                reservedAt: DateTime.now(),
+                reservedAt: _reservationStartedAt ?? DateTime.now(),
+                reservationWindow: _reservationDuration,
               );
               if (_whatsappNotifier.value) {
                 final phone = _cashPhoneController.text.trim();
@@ -617,6 +621,7 @@ class _CarReservationScreenState extends State<CarReservationScreen> {
                   onRepresentativeChanged: (representative) {
                     setState(() => _selectedRepresentative = representative);
                   },
+
                   onShowPricingDetails: _showPricingDetails,
                   isTermsAccepted: _isTermsAccepted,
                   onTermsAcceptedChanged: (val) => setState(() => _isTermsAccepted = val ?? false),

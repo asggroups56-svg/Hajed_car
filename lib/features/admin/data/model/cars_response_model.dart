@@ -3,15 +3,48 @@ import 'dart:convert';
 import 'package:car/core/network/contants.dart';
 import 'package:equatable/equatable.dart';
 
+String? _reservationDateValue(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = json[key]?.toString().trim();
+    if (value != null && value.isNotEmpty && value.toLowerCase() != 'null') {
+      return value;
+    }
+  }
+
+  // Some API responses change the casing or add an underscore to the same
+  // reservation field. Match those variants without changing the value sent
+  // by the backend.
+  final normalizedJson = <String, dynamic>{
+    for (final entry in json.entries)
+      entry.key.toString().toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), ''):
+          entry.value,
+  };
+  for (final key in keys) {
+    final normalizedKey = key.toUpperCase().replaceAll(
+      RegExp(r'[^A-Z0-9]'),
+      '',
+    );
+    final value = normalizedJson[normalizedKey]?.toString().trim();
+    if (value != null && value.isNotEmpty && value.toLowerCase() != 'null') {
+      return value;
+    }
+  }
+  return null;
+}
+
 class CarsModel extends Equatable {
   final List<CarModel> data;
 
   const CarsModel({required this.data});
 
   factory CarsModel.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> parsedData = json['Data'] != null ? jsonDecode(json['Data']) : [];
+    final List<dynamic> parsedData = json['Data'] != null
+        ? jsonDecode(json['Data'])
+        : [];
 
-    return CarsModel(data: parsedData.map((e) => CarModel.fromJson(e)).toList());
+    return CarsModel(
+      data: parsedData.map((e) => CarModel.fromJson(e)).toList(),
+    );
   }
 
   @override
@@ -43,6 +76,10 @@ class CarModel extends Equatable {
   /// LPO number returned by the reserved-cars endpoint (LPONO field).
   final String? lpoNo;
   final String? lpoDate;
+
+  /// Reservation end timestamp when the backend exposes it, so bank bookings
+  /// keep their three-day window even without a local stored expiry.
+  final String? reservationEnd;
   final String? reservedName;
   final double? advancedAmount;
   final String? transDate;
@@ -55,7 +92,11 @@ class CarModel extends Equatable {
   /// Returns individual specification items parsed from [specificName].
   List<String> get specificSpecifications {
     if (specificName == null || specificName!.trim().isEmpty) return [];
-    return specificName!.split(RegExp(r'[;\n؛]+')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    return specificName!
+        .split(RegExp(r'[;\n؛]+'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
   }
 
   const CarModel({
@@ -77,6 +118,7 @@ class CarModel extends Equatable {
     this.mobileShow,
     this.lpoNo,
     this.lpoDate,
+    this.reservationEnd,
     this.reservedName,
     this.advancedAmount,
     this.transDate,
@@ -96,7 +138,8 @@ class CarModel extends Equatable {
       itemCode: json['ITEM_CODE'],
       itemName: json['ITEM_NAME'] ?? json['ITEMS_NAME'],
       groupCode: json['GROUP_CODE'],
-      storeCode: json['STORE_CODE']?.toString() ?? json['STORECODE']?.toString(),
+      storeCode:
+          json['STORE_CODE']?.toString() ?? json['STORECODE']?.toString(),
       carStatus: json['CAR_STATUS'],
       carType: json['CAR_TYPE'],
       chassisNo: json['CHASSIS_NO'],
@@ -104,7 +147,9 @@ class CarModel extends Equatable {
       transmission: json['TRANSMISSION'],
       fuelType: json['FUEL_TYPE'],
       makeYear: json['MAKE_YEAR'],
-      costPrice: (json['COST_PRICE'] as num?)?.toDouble() ?? double.tryParse(json['COST_PRICE']?.toString() ?? ''),
+      costPrice:
+          (json['COST_PRICE'] as num?)?.toDouble() ??
+          double.tryParse(json['COST_PRICE']?.toString() ?? ''),
       salePrice:
           (json['SALE_PRICE'] as num?)?.toDouble() ??
           double.tryParse(json['SALE_PRICE']?.toString() ?? '') ??
@@ -118,17 +163,37 @@ class CarModel extends Equatable {
       mobileShow: json['MobileShow'],
       reservedName: json['REPRES_NAME']?.toString(),
       advancedAmount:
-          (json['ADVANCED_AMOUNT'] as num?)?.toDouble() ?? double.tryParse(json['ADVANCED_AMOUNT']?.toString() ?? ''),
+          (json['ADVANCED_AMOUNT'] as num?)?.toDouble() ??
+          double.tryParse(json['ADVANCED_AMOUNT']?.toString() ?? ''),
       transDate: json['TRANS_DATE']?.toString(),
       lpoNo: json['LPONO']?.toString() ?? json['LPO_NO']?.toString(),
-      lpoDate:
-          json['LPODATE']?.toString() ??
-          json['LPO_DATE']?.toString() ??
-          json['RESERVBEGIN']?.toString() ??
-          json['TRANS_DATE']?.toString(),
+      lpoDate: _reservationDateValue(json, const [
+        'LPODATE',
+        'LPO_DATE',
+        'RESERVBEGIN',
+        'RESERV_BEGIN',
+        'RESERVATION_BEGIN',
+        'RESERVATION_START',
+        'TRANS_DATE',
+      ]),
+      reservationEnd: _reservationDateValue(json, const [
+        'RESERVEND',
+        'RESERV_END',
+        'RESERVATION_END',
+        'RESERVATIONEND',
+        'LPOEND',
+        'LPO_END',
+        'LDATE',
+        'L_DATE',
+        'ENDDATE',
+        'END_DATE',
+      ]),
       customerName: json['CUSTOMER_NAME']?.toString(),
       ADVANCED_AMOUNT: json['ADVANCED_AMOUNT']?.toString(),
-      carimage: json['carimage']?.toString() ?? json['CAR_IMAGE']?.toString() ?? json['carImage']?.toString(),
+      carimage:
+          json['carimage']?.toString() ??
+          json['CAR_IMAGE']?.toString() ??
+          json['carImage']?.toString(),
       color: json['Color']?.toString(),
       paintingsVal:
           (json['PaintingsVal'] as num?)?.toDouble() ??
@@ -138,11 +203,17 @@ class CarModel extends Equatable {
           double.tryParse(json['PAINTINGS_VAL']?.toString() ?? '') ??
           double.tryParse(json['paintingsVal']?.toString() ?? ''),
       specificName: () {
-        final raw = json['SPECIFIC_NAME']?.toString() ?? json['specificName']?.toString();
-        if (raw == null || raw.trim().isEmpty || raw.toLowerCase() == 'null') return null;
+        final raw =
+            json['SPECIFIC_NAME']?.toString() ??
+            json['specificName']?.toString();
+        if (raw == null || raw.trim().isEmpty || raw.toLowerCase() == 'null')
+          return null;
         return raw.trim();
       }(),
-      Luxury: json['LUXURY']?.toString() ?? json['luxury']?.toString() ?? json['Luxury']?.toString(),
+      Luxury:
+          json['LUXURY']?.toString() ??
+          json['luxury']?.toString() ??
+          json['Luxury']?.toString(),
       storeName: () {
         final raw =
             json['STORE_NAME'] ??
@@ -152,20 +223,26 @@ class CarModel extends Equatable {
             json['store_name'] ??
             json['STORENAME'] ??
             json['store'];
-        if (raw == null || raw.toString().trim().isEmpty || raw.toString().toLowerCase() == 'null') {
+        if (raw == null ||
+            raw.toString().trim().isEmpty ||
+            raw.toString().toLowerCase() == 'null') {
           return null;
         }
         return raw.toString().trim();
       }(),
       transNo: json['TRANS_NO']?.toString(),
-      transNet: (json['TRANS_NET'] as num?)?.toDouble() ?? double.tryParse(json['TRANS_NET']?.toString() ?? ''),
+      transNet:
+          (json['TRANS_NET'] as num?)?.toDouble() ??
+          double.tryParse(json['TRANS_NET']?.toString() ?? ''),
     );
   }
 
   String? get luxury => Luxury;
 
   List<String> get imageUrls {
-    if (carimage == null || carimage!.trim().isEmpty || carimage!.trim().toLowerCase() == 'null') {
+    if (carimage == null ||
+        carimage!.trim().isEmpty ||
+        carimage!.trim().toLowerCase() == 'null') {
       return const [];
     }
 
@@ -202,6 +279,7 @@ class CarModel extends Equatable {
     mobileShow,
     lpoNo,
     lpoDate,
+    reservationEnd,
     reservedName,
     customerName,
     ADVANCED_AMOUNT,

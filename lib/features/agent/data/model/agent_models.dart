@@ -123,6 +123,7 @@ class AgentCar {
   final String? specificName;
   final String? luxury;
   final String? storeName;
+  final double? advancedAmount;
 
   /// Returns individual specification items parsed from [specificName].
   List<String> get specificSpecifications {
@@ -160,6 +161,7 @@ class AgentCar {
     this.specificName,
     this.luxury,
     this.storeName,
+    this.advancedAmount,
   });
 
   double get platesCost => paintingsVal ?? 0.0;
@@ -217,13 +219,34 @@ class AgentCar {
     );
   }
 
-  CarModel toCarModel() {
+  CarModel toCarModel({
+    CarAvailability? availabilityOverride,
+    String? lpoNoOverride,
+    String? lpoDateOverride,
+    String? reservationEndOverride,
+    String? customerNameOverride,
+    String? reservedNameOverride,
+    double? advancedAmountOverride,
+  }) {
+    final effectiveAvailability = availabilityOverride ?? availability;
+    final effectiveAdvancedAmount = advancedAmountOverride ?? advancedAmount;
+    final effectiveCustomerName = (customerNameOverride ?? customerName).trim();
+    final effectiveReservedName = (reservedNameOverride ?? reservedName).trim();
+    final effectiveLpoNo = (lpoNoOverride ?? lpoNo).trim();
+    final effectiveLpoDate = (lpoDateOverride ?? lpoDate).trim();
+    final images = <String>[
+      if (imageUrl.trim().isNotEmpty) imageUrl.trim(),
+      ...extraImages
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty && e != imageUrl.trim()),
+    ];
+
     return CarModel(
       itemCode: itemCode.isNotEmpty ? itemCode : null,
       itemName: itemName.isNotEmpty ? itemName : name,
       groupCode: int.tryParse(groupCode) ?? 0,
       storeCode: storeCode.isNotEmpty ? storeCode : null,
-      carStatus: availability.index + 1,
+      carStatus: effectiveAvailability.index + 1,
       carType: 0,
       chassisNo: chassisNo.isNotEmpty ? chassisNo : null,
       bodyColor: bodyColor,
@@ -231,10 +254,18 @@ class AgentCar {
       fuelType: null,
       makeYear: int.tryParse(year) ?? 0,
       costPrice: price,
+      salePrice: price,
       colorCode: int.tryParse(colorCode ?? '') ?? 0,
       mobileShow: true,
-      lpoNo: lpoNo.isNotEmpty ? lpoNo : null,
-      lpoDate: lpoDate.isNotEmpty ? lpoDate : null,
+      customerName: effectiveCustomerName.isNotEmpty ? effectiveCustomerName : null,
+      reservedName: effectiveReservedName.isNotEmpty ? effectiveReservedName : null,
+      lpoNo: effectiveLpoNo.isNotEmpty ? effectiveLpoNo : null,
+      lpoDate: effectiveLpoDate.isNotEmpty ? effectiveLpoDate : null,
+      reservationEnd: reservationEndOverride,
+      advancedAmount: effectiveAdvancedAmount,
+      ADVANCED_AMOUNT: effectiveAdvancedAmount?.toString(),
+      carimage: images.isNotEmpty ? images.join(',') : null,
+      color: color,
       paintingsVal: paintingsVal,
       specificName: specificName,
       Luxury: luxury,

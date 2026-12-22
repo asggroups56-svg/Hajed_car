@@ -46,7 +46,9 @@ class CustomerDropdown extends StatelessWidget {
               color: AppColor.scaffoldColor(context),
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(
-                color: isOpen ? primary : AppColor.borderColor(context).withValues(alpha: 0.3),
+                color: isOpen
+                    ? primary
+                    : AppColor.borderColor(context).withValues(alpha: 0.3),
                 width: isOpen ? 1.5 : 1,
               ),
             ),
@@ -55,7 +57,9 @@ class CustomerDropdown extends StatelessWidget {
                 Icon(
                   Icons.person_rounded,
                   size: 18.sp,
-                  color: selected != null ? primary : AppColor.hintColor(context),
+                  color: selected != null
+                      ? primary
+                      : AppColor.hintColor(context),
                 ),
                 Gap(10.w),
                 Expanded(
@@ -65,12 +69,16 @@ class CustomerDropdown extends StatelessWidget {
                       color: selected != null
                           ? AppColor.blackTextColor(context)
                           : AppColor.hintColor(context),
-                      fontWeight: selected != null ? FontWeight.w700 : FontWeight.normal,
+                      fontWeight: selected != null
+                          ? FontWeight.w700
+                          : FontWeight.normal,
                     ),
                   ),
                 ),
                 Icon(
-                  isOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                  isOpen
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
                   color: AppColor.hintColor(context),
                   size: 20.sp,
                 ),
@@ -79,8 +87,7 @@ class CustomerDropdown extends StatelessWidget {
           ),
         ),
         if (isOpen)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+          Container(
             margin: EdgeInsets.only(top: 6.h),
             padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
@@ -144,15 +151,21 @@ class CustomerDropdown extends StatelessWidget {
                         itemCount: customers.length,
                         separatorBuilder: (_, __) => Divider(
                           height: 1,
-                          color: AppColor.borderColor(context).withValues(alpha: 0.15),
+                          color: AppColor.borderColor(
+                            context,
+                          ).withValues(alpha: 0.15),
                         ),
                         itemBuilder: (context, i) {
                           final c = customers[i];
-                          final isSelected = c.customerNo == selected?.customerNo;
+                          final isSelected =
+                              c.customerNo == selected?.customerNo;
                           return GestureDetector(
                             onTap: () => onSelect(c),
                             child: Container(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 10.h,
+                              ),
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? primary.withValues(alpha: 0.08)
@@ -166,29 +179,41 @@ class CustomerDropdown extends StatelessWidget {
                                         ? Icons.check_circle_rounded
                                         : Icons.person_outline_rounded,
                                     size: 18.sp,
-                                    color: isSelected ? primary : AppColor.hintColor(context),
+                                    color: isSelected
+                                        ? primary
+                                        : AppColor.hintColor(context),
                                   ),
                                   Gap(10.w),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           c.customerName ?? '',
-                                          style: AppTextStyle.bodySmall(context).copyWith(
-                                            fontWeight: FontWeight.w700,
-                                            color: isSelected
-                                                ? primary
-                                                : AppColor.blackTextColor(context),
-                                          ),
+                                          style: AppTextStyle.bodySmall(context)
+                                              .copyWith(
+                                                fontWeight: FontWeight.w700,
+                                                color: isSelected
+                                                    ? primary
+                                                    : AppColor.blackTextColor(
+                                                        context,
+                                                      ),
+                                              ),
                                         ),
-                                        if (c.tel1 != null && c.tel1!.isNotEmpty)
+                                        if (c.tel1 != null &&
+                                            c.tel1!.isNotEmpty)
                                           Text(
                                             c.tel1!,
-                                            style: AppTextStyle.bodySmall(context).copyWith(
-                                              color: AppColor.greyColor(context),
-                                              fontSize: 11.sp,
-                                            ),
+                                            style:
+                                                AppTextStyle.bodySmall(
+                                                  context,
+                                                ).copyWith(
+                                                  color: AppColor.greyColor(
+                                                    context,
+                                                  ),
+                                                  fontSize: 11.sp,
+                                                ),
                                           ),
                                       ],
                                     ),

@@ -3,6 +3,7 @@ import 'package:car/core/custom_widgets/custom_sar_text.dart';
 import 'package:car/core/localization/app_locale_keys.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
+import 'package:car/core/utils/date_time_parts.dart';
 import 'package:car/features/admin/presentation/screen/widgets/card_header_widget.dart';
 import 'package:car/features/cars/presentation/widget/full_image_gallery_screen.dart';
 import 'package:car/features/home/data/model/brand_cars_data_model.dart';
@@ -89,6 +90,8 @@ class CarInventoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cfg = CarStatusConfig.of(car.carStatus);
+    final lpoDateTime = DateTimeParts.split(lpoDate ?? '');
+    final transDateTime = DateTimeParts.split(transDate ?? '');
 
     return Container(
       decoration: BoxDecoration(
@@ -220,44 +223,40 @@ class CarInventoryCard extends StatelessWidget {
                             ],
                           ),
                         ],
-                        if (car.carStatus == 2 && (lpoDate?.trim().isNotEmpty ?? false)) ...[
+                        if (car.carStatus == 2 && lpoDateTime.hasDate) ...[
                           Gap(6.h),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.calendar_month_rounded,
-                                size: 14.sp,
-                                color: AppColor.primaryColor(context),
-                              ),
-                              Gap(6.w),
-                              Text(
-                                'تاريخ ووقت الحجز: ${lpoDate!.trim()}',
-                                style: AppTextStyle.bodySmall(context).copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.primaryColor(context),
-                                ),
-                              ),
-                            ],
+                          _DateInfoRow(
+                            icon: Icons.calendar_month_rounded,
+                            label: AppLocaleKey.reservationDate.tr(),
+                            value: lpoDateTime.date,
+                            color: AppColor.primaryColor(context),
                           ),
                         ],
-                        if (car.carStatus == 3 && (transDate?.trim().isNotEmpty ?? false)) ...[
+                        if (car.carStatus == 2 && lpoDateTime.hasTime) ...[
                           Gap(6.h),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.calendar_today_rounded,
-                                size: 14.sp,
-                                color: AppColor.redColor(context),
-                              ),
-                              Gap(6.w),
-                              Text(
-                                'تاريخ البيع: ${transDate!.trim()}',
-                                style: AppTextStyle.bodySmall(context).copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.redColor(context),
-                                ),
-                              ),
-                            ],
+                          _DateInfoRow(
+                            icon: Icons.access_time_rounded,
+                            label: AppLocaleKey.reservationTime.tr(),
+                            value: lpoDateTime.time,
+                            color: AppColor.primaryColor(context),
+                          ),
+                        ],
+                        if (car.carStatus == 3 && transDateTime.hasDate) ...[
+                          Gap(6.h),
+                          _DateInfoRow(
+                            icon: Icons.calendar_today_rounded,
+                            label: AppLocaleKey.saleDate.tr(),
+                            value: transDateTime.date,
+                            color: AppColor.redColor(context),
+                          ),
+                        ],
+                        if (car.carStatus == 3 && transDateTime.hasTime) ...[
+                          Gap(6.h),
+                          _DateInfoRow(
+                            icon: Icons.access_time_rounded,
+                            label: AppLocaleKey.saleTime.tr(),
+                            value: transDateTime.time,
+                            color: AppColor.redColor(context),
                           ),
                         ],
                         if (car.carStatus == 3 && transNo?.trim().isNotEmpty == true) ...[
@@ -338,6 +337,38 @@ class CarInventoryCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DateInfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+
+  const _DateInfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 14.sp, color: color),
+        Gap(6.w),
+        Expanded(
+          child: Text(
+            '$label $value',
+            style: AppTextStyle.bodySmall(
+              context,
+            ).copyWith(fontWeight: FontWeight.w600, color: color),
+          ),
+        ),
+      ],
     );
   }
 }
