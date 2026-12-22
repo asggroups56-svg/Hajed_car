@@ -18,6 +18,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 class AdminMainLayout extends StatefulWidget {
   const AdminMainLayout({super.key});
 
+  static final ValueNotifier<int> tabIndex = ValueNotifier<int>(0);
+  static final ValueNotifier<String> carsFilter = ValueNotifier<String>('available');
+
+  static void openCarsTab(String filter) {
+    carsFilter.value = filter;
+    tabIndex.value = 1;
+  }
+
   @override
   State<AdminMainLayout> createState() => _AdminMainLayoutState();
 }
@@ -25,9 +33,16 @@ class AdminMainLayout extends StatefulWidget {
 class _AdminMainLayoutState extends State<AdminMainLayout> {
   int _currentIndex = 0;
 
+  void _onTabChanged() {
+    if (!mounted) return;
+    setState(() => _currentIndex = AdminMainLayout.tabIndex.value);
+  }
+
   @override
   void initState() {
     super.initState();
+    AdminMainLayout.tabIndex.value = 0;
+    AdminMainLayout.tabIndex.addListener(_onTabChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       AppUpdateService.checkForUpdate(context);
@@ -36,10 +51,22 @@ class _AdminMainLayoutState extends State<AdminMainLayout> {
   }
 
   @override
+  void dispose() {
+    AdminMainLayout.tabIndex.removeListener(_onTabChanged);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final screens = [
       BlocProvider.value(value: sl<AdminCubit>(), child: const AdminDashboardScreen()),
-      BlocProvider.value(value: sl<AdminCubit>(), child: const ManageCarsScreen()),
+      BlocProvider.value(
+        value: sl<AdminCubit>(),
+        child: ManageCarsScreen(
+          key: ValueKey(AdminMainLayout.carsFilter.value),
+          initialFilter: AdminMainLayout.carsFilter.value,
+        ),
+      ),
       const AdminSettingsScreen(),
     ];
     return Scaffold(
@@ -88,7 +115,10 @@ class _AdminMainLayoutState extends State<AdminMainLayout> {
 
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _currentIndex = index),
+        onTap: () {
+          AdminMainLayout.tabIndex.value = index;
+          setState(() => _currentIndex = index);
+        },
         borderRadius: BorderRadius.circular(20.r),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),

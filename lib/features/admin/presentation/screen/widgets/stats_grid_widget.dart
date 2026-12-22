@@ -2,6 +2,7 @@ import 'package:car/core/localization/app_locale_keys.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/features/admin/presentation/cubit/admin_cubit.dart';
 import 'package:car/features/admin/presentation/cubit/admin_state.dart';
+import 'package:car/features/admin/presentation/screen/admin_main_layout.dart';
 import 'package:car/features/admin/presentation/widget/admin_stats_card.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -107,6 +108,7 @@ class _StatsGridWidgetState extends State<StatsGridWidget> {
                 icon: Icons.shopping_bag_rounded,
                 color: AppColor.greenColor(context),
                 percentage: soldPerc,
+                onTap: () => AdminMainLayout.openCarsTab('sold'),
               ),
             ),
           ],
@@ -121,6 +123,7 @@ class _StatsGridWidgetState extends State<StatsGridWidget> {
                 icon: Icons.pending_actions_rounded,
                 color: AppColor.orangeColor(context),
                 percentage: pendingPerc,
+                onTap: () => AdminMainLayout.openCarsTab('reserved'),
               ),
             ),
             Gap(16.w),
@@ -131,6 +134,7 @@ class _StatsGridWidgetState extends State<StatsGridWidget> {
                 icon: Icons.directions_car_filled_rounded,
                 color: AppColor.redColor(context),
                 percentage: availablePerc,
+                onTap: () => AdminMainLayout.openCarsTab('available'),
               ),
             ),
           ],

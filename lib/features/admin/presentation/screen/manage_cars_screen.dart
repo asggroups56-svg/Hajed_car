@@ -24,14 +24,15 @@ import 'package:gap/gap.dart';
 import 'widgets/empty_state_widget.dart';
 
 class ManageCarsScreen extends StatefulWidget {
-  const ManageCarsScreen({super.key});
+  final String initialFilter;
+  const ManageCarsScreen({super.key, this.initialFilter = 'available'});
 
   @override
   State<ManageCarsScreen> createState() => _ManageCarsScreenState();
 }
 
 class _ManageCarsScreenState extends State<ManageCarsScreen> {
-  String _selectedFilter = 'available';
+  late String _selectedFilter;
   static const Map<String, int> _filterToStatus = {'available': 1, 'reserved': 2, 'sold': 3};
 
   final TextEditingController _searchController = TextEditingController();
@@ -40,7 +41,10 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<AdminCubit>().getCarsStatus(_filterToStatus['available']!, null);
+    _selectedFilter = _filterToStatus.containsKey(widget.initialFilter)
+        ? widget.initialFilter
+        : 'available';
+    context.read<AdminCubit>().getCarsStatus(_filterToStatus[_selectedFilter]!, null);
     context.read<AdminCubit>().getCarsCountStatus();
     final homeCubit = context.read<HomeCubit>();
     // Always refresh brands and all cars to reflect latest price changes from DB

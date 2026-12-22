@@ -12,6 +12,7 @@ class AdminStatsCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String? percentage;
+  final VoidCallback? onTap;
 
   const AdminStatsCard({
     super.key,
@@ -20,6 +21,7 @@ class AdminStatsCard extends StatelessWidget {
     required this.icon,
     required this.color,
     this.percentage,
+    this.onTap,
   });
 
   @override
@@ -40,31 +42,38 @@ class AdminStatsCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(28.r),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: AppColor.blackTextColor(context).withValues(alpha: (0.02)),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
               borderRadius: BorderRadius.circular(28.r),
-              border: Border.all(color: AppColor.blackTextColor(context).withValues(alpha: (0.05))),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColor.blackTextColor(context).withValues(alpha: (0.04)),
-                  AppColor.blackTextColor(context).withValues(alpha: (0.01)),
-                ],
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [_buildIconBox(), _buildTrendIndicator(context)],
+              child: Container(
+                padding: EdgeInsets.all(16.w),
+                decoration: BoxDecoration(
+                  color: AppColor.blackTextColor(context).withValues(alpha: (0.02)),
+                  borderRadius: BorderRadius.circular(28.r),
+                  border: Border.all(color: AppColor.blackTextColor(context).withValues(alpha: (0.05))),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColor.blackTextColor(context).withValues(alpha: (0.04)),
+                      AppColor.blackTextColor(context).withValues(alpha: (0.01)),
+                    ],
+                  ),
                 ),
-                _buildTextContent(context),
-              ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [_buildIconBox(), _buildTrendIndicator(context)],
+                    ),
+                    _buildTextContent(context),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
