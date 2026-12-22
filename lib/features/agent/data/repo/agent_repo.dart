@@ -6,6 +6,7 @@ import 'package:car/core/error/failures.dart';
 import 'package:car/core/network/api_consumer.dart';
 import 'package:car/core/network/end_points.dart';
 import 'package:car/features/agent/data/model/color_model.dart';
+import 'package:car/features/agent/data/model/creat_offer_internal_model.dart';
 import 'package:car/features/agent/data/model/creat_offer_model.dart';
 import 'package:car/features/agent/data/model/creat_offer_response_model.dart';
 import 'package:car/features/agent/data/model/customer_model.dart';
@@ -22,7 +23,9 @@ abstract interface class AgentRepo {
     int represNo,
     int? listNo,
   );
-  Future<Either<Failure, CreatOfferResponseModel>> addbookingpermission(CreatOfferModel offer);
+  Future<Either<Failure, CreatOfferResponseModel>> addbookingpermission(
+    CreatOfferInternalModel offer,
+  );
   Future<Either<Failure, Uint8List>> printOfferPrice({
     required int listNo,
     required int listType,
@@ -99,7 +102,7 @@ class AgentImplRepo implements AgentRepo {
 
   @override
   Future<Either<Failure, CreatOfferResponseModel>> addbookingpermission(
-    CreatOfferModel offer,
+    CreatOfferInternalModel offer,
   ) async {
     return handleDioRequest(
       request: () async {

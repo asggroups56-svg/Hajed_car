@@ -271,26 +271,18 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                           context,
                           car: widget.car.toCarModel(),
                           existingSpecs: {
-                            if (widget.car.luxury != null &&
-                                widget.car.luxury!.trim().isNotEmpty)
-                              (isArabic ? 'المواصفات' : 'Luxury'): widget
-                                  .car
-                                  .luxury!
-                                  .trim(),
                             if (widget.car.specificName != null &&
                                 widget.car.specificName!.trim().isNotEmpty)
                               (isArabic ? 'المواصفات' : 'Specifications'):
                                   widget.car.specificName!.trim(),
                             if (widget.car.luxury != null &&
-                                widget.car.luxury!.trim().isNotEmpty)
+                                widget.car.luxury!.trim().isNotEmpty &&
+                                widget.car.luxury!.trim() !=
+                                    widget.car.specificName?.trim())
                               (isArabic ? 'درجة الفخامة' : 'Luxury'): widget
                                   .car
                                   .luxury!
                                   .trim(),
-                            if (widget.car.specificName != null &&
-                                widget.car.specificName!.trim().isNotEmpty)
-                              (isArabic ? 'المواصفات' : 'Specifications'):
-                                  widget.car.specificName!.trim(),
                           },
                         );
                         if (success == true && context.mounted) {

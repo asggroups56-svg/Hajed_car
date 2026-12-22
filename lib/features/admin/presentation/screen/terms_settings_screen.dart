@@ -23,17 +23,11 @@ class TermsSettingsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(context),
-
             Gap(24.h),
-
             _buildImportantNotice(context),
-
             Gap(24.h),
-
             _buildSectionTitle(context),
-
             Gap(12.h),
-
             ...List.generate(
               _terms.length,
               (index) =>

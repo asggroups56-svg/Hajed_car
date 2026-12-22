@@ -94,9 +94,7 @@ class _CarAppState extends State<CarApp> {
                         data: sanitizeKeyboardInsets(MediaQuery.of(context)),
                         child: botToastBuilder(
                           context,
-                          SecurityLockWrapper(
-                            child: InternetConnectivityWrapper(child: child!),
-                          ),
+                          SecurityLockWrapper(child: InternetConnectivityWrapper(child: child!)),
                         ),
                       );
                     },

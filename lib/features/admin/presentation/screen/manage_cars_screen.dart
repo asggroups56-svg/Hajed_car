@@ -1,8 +1,8 @@
 import 'package:animate_do/animate_do.dart';
+import 'package:car/core/cache/hive/hive_methods.dart';
 import 'package:car/core/custom_widgets/custom_app_bar/custom_app_bar.dart';
 import 'package:car/core/custom_widgets/custom_loading/custom_loading.dart';
 import 'package:car/core/localization/app_locale_keys.dart';
-import 'package:car/core/routes/routes_name.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
 import 'package:car/features/admin/data/model/cars_response_model.dart';
@@ -11,6 +11,8 @@ import 'package:car/features/admin/presentation/cubit/admin_state.dart';
 import 'package:car/features/admin/presentation/screen/car_quotation_preview_screen.dart';
 import 'package:car/features/admin/presentation/screen/widgets/car_filter_chips.dart';
 import 'package:car/features/admin/presentation/screen/widgets/car_inventory_card.dart';
+import 'package:car/features/agent/data/model/agent_models.dart';
+import 'package:car/features/agent/presentation/screens/agent_car_details_screen.dart';
 import 'package:car/features/home/data/model/brand_cars_data_model.dart';
 import 'package:car/features/home/presentation/cubit/home_cubit.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -116,6 +118,67 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
       paintingsVal: car.paintingsVal,
       specificName: car.specificName,
       luxury: car.Luxury,
+    );
+  }
+
+  AgentCar _toAgentCar(CarModel car) {
+    final homeCubit = context.read<HomeCubit>();
+    final brandList = homeCubit.state.brands;
+    String brandName = '';
+    for (final b in brandList) {
+      if (b.groupCode == car.groupCode) {
+        brandName = b.groupName;
+        break;
+      }
+    }
+
+    final CarAvailability availability;
+    switch (car.carStatus) {
+      case 2:
+        availability = CarAvailability.reserved;
+        break;
+      case 3:
+        availability = CarAvailability.sold;
+        break;
+      default:
+        availability = CarAvailability.available;
+    }
+
+    final double basePrice = car.salePrice ?? car.costPrice ?? 0.0;
+    final double vatPercentage =
+        double.tryParse(HiveMethods.getVatNumber()?.toString() ?? '') ?? 15.0;
+    final double plates = car.paintingsVal ?? 0.0;
+    final double priceWithVat = basePrice * (1 + vatPercentage / 100) + plates;
+
+    return AgentCar(
+      id: car.itemCode ?? '',
+      name: car.itemName ?? '',
+      brand: brandName.isNotEmpty ? brandName : priceWithVat.toString(),
+      price: basePrice,
+      imageUrl: car.imageUrls.isNotEmpty ? car.imageUrls.first : '',
+      availability: availability,
+      year: car.makeYear?.toString() ?? '—',
+      mileage: car.chassisNo ?? '—',
+      color: car.color ?? '—',
+      bodyColor: car.bodyColor ?? '—',
+      itemCode: car.itemCode ?? '',
+      itemName: car.itemName ?? '',
+      chassisNo: car.chassisNo ?? '',
+      storeCode: car.storeCode ?? '',
+      groupCode: car.groupCode?.toString() ?? '',
+      colorCode: car.colorCode?.toString(),
+      customerName: car.customerName ?? '',
+      reservedName: car.reservedName ?? '',
+      lpoNo: car.lpoNo ?? '',
+      lpoDate: car.lpoDate ?? '',
+      extraImages: car.imageUrls,
+      advancedAmount:
+          car.advancedAmount ??
+          double.tryParse(car.ADVANCED_AMOUNT?.toString() ?? ''),
+      paintingsVal: car.paintingsVal,
+      specificName: car.specificName,
+      luxury: car.Luxury,
+      storeName: car.storeName,
     );
   }
 
@@ -254,15 +317,21 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                                 onTap: (_selectedFilter == 'reserved' || _selectedFilter == 'sold')
                                     ? null
                                     : () {
-                                        Navigator.pushNamed(
+                                        Navigator.push(
                                           context,
-                                          RoutesName.carDetailsScreen,
-                                          arguments: {
-                                            'car': car,
-                                            'heroTag': 'admin_car_image_${car.itemCode}',
-                                            'isFromAdmin': true,
-                                          },
-                                        );
+                                          MaterialPageRoute(
+                                            builder: (_) => AgentCarDetailsScreen(
+                                              car: _toAgentCar(carData),
+                                            ),
+                                          ),
+                                        ).then((_) {
+                                          if (!context.mounted) return;
+                                          context.read<AdminCubit>().getCarsStatus(
+                                            _filterToStatus[_selectedFilter]!,
+                                            null,
+                                          );
+                                          context.read<AdminCubit>().getCarsCountStatus();
+                                        });
                                       },
                                 child: CarInventoryCard(
                                   car: car,

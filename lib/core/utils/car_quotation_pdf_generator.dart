@@ -295,25 +295,48 @@ pw.Widget _specsCell({
             rtl: false,
           ),
         pw.SizedBox(height: _C.spXS),
-        _H.txt('المواصفات  :-', bold, size: _C.fsSpecs, align: pw.TextAlign.right),
-        pw.SizedBox(height: _C.spXS),
-        _H.txt(
-          '${(car.specificName != null && car.specificName!.trim().isNotEmpty) ? car.specificName! : (car.carSpecification ?? '—')}$featuresAr',
-          regular,
-          size: _C.fsSpecs,
-          align: pw.TextAlign.right,
-        ),
-        if (featuresEn.isNotEmpty)
-          _H.txt(featuresEn, regular, size: _C.fsSpecs - 1, align: pw.TextAlign.right, rtl: false),
-        if (car.luxury != null && car.luxury!.trim().isNotEmpty) ...[
-          pw.SizedBox(height: _C.spXS),
-          _H.txt(
-            'درجة الفخامة: ${car.luxury!.trim()}',
-            bold,
-            size: _C.fsSpecs,
-            align: pw.TextAlign.right,
-          ),
-        ],
+        () {
+          final rawSpecs = (car.specificName != null && car.specificName!.trim().isNotEmpty)
+              ? car.specificName!.trim()
+              : (car.carSpecification ?? '—').trim();
+          final cleanedSpecs = rawSpecs.replaceFirst(
+            RegExp(r'^المواصفات\s*[:\-]+\s*'),
+            '',
+          );
+          final fullSpecs = '$cleanedSpecs$featuresAr'.trim();
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              _H.txt('المواصفات:', bold, size: _C.fsSpecs, align: pw.TextAlign.right),
+              pw.SizedBox(height: _C.spXS),
+              _H.txt(
+                fullSpecs.isNotEmpty ? fullSpecs : '—',
+                regular,
+                size: _C.fsSpecs,
+                align: pw.TextAlign.right,
+              ),
+              if (featuresEn.isNotEmpty)
+                _H.txt(
+                  featuresEn,
+                  regular,
+                  size: _C.fsSpecs - 1,
+                  align: pw.TextAlign.right,
+                  rtl: false,
+                ),
+              if (car.luxury != null &&
+                  car.luxury!.trim().isNotEmpty &&
+                  !rawSpecs.contains(car.luxury!.trim())) ...[
+                pw.SizedBox(height: _C.spXS),
+                _H.txt(
+                  'درجة الفخامة: ${car.luxury!.trim()}',
+                  bold,
+                  size: _C.fsSpecs,
+                  align: pw.TextAlign.right,
+                ),
+              ],
+            ],
+          );
+        }(),
       ],
     ),
   );

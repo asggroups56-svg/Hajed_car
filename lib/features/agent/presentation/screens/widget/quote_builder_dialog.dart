@@ -10,7 +10,7 @@ import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
 import 'package:car/core/utils/common_methods.dart';
 import 'package:car/features/admin/data/model/cars_response_model.dart';
-import 'package:car/features/agent/data/model/creat_offer_model.dart';
+import 'package:car/features/agent/data/model/creat_offer_internal_model.dart';
 import 'package:car/features/agent/data/model/customer_model.dart';
 import 'package:car/features/agent/presentation/cubit/agent_cubit.dart';
 import 'package:car/features/agent/presentation/cubit/agent_state.dart';
@@ -48,7 +48,6 @@ class QuoteBuilderDialog extends StatefulWidget {
     required Map<String, String> existingSpecs,
   }) async {
     String? result;
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -183,26 +182,39 @@ class _QuoteBuilderDialogState extends State<QuoteBuilderDialog> {
 
     final specsMap = Map<String, String>.from(widget.existingSpecs);
 
-    final carLuxury = widget.car.Luxury ?? widget.car.luxury;
-    if (carLuxury != null &&
-        carLuxury.trim().isNotEmpty &&
-        !specsMap.containsKey(luxuryLabel) &&
-        !specsMap.containsKey('Luxury') &&
-        !specsMap.containsKey('درجة الفخامة')) {
-      specsMap[luxuryLabel] = carLuxury.trim();
-    }
+    final carSpecs = widget.car.specificName?.trim() ?? '';
+    final carLuxury = (widget.car.Luxury ?? widget.car.luxury)?.trim() ?? '';
 
-    if (widget.car.specificName != null &&
-        widget.car.specificName!.trim().isNotEmpty &&
+    if (carSpecs.isNotEmpty &&
         !specsMap.containsKey(specsLabel) &&
         !specsMap.containsKey('المواصفات') &&
         !specsMap.containsKey('Specifications')) {
-      specsMap[specsLabel] = widget.car.specificName!.trim();
+      specsMap[specsLabel] = carSpecs;
     }
 
+    final hasSameValue = specsMap.values.any((v) => v.trim() == carLuxury);
+    if (carLuxury.isNotEmpty &&
+        !hasSameValue &&
+        !specsMap.containsKey(luxuryLabel) &&
+        !specsMap.containsKey('Luxury') &&
+        !specsMap.containsKey('درجة الفخامة')) {
+      specsMap[luxuryLabel] = carLuxury;
+    }
+
+    final seenValues = <String>{};
     final initialText = specsMap.entries
-        .where((e) => e.value.trim().isNotEmpty && e.value.trim() != '—' && e.value.trim() != '-')
-        .map((e) => '${e.key}: ${e.value}')
+        .where((e) {
+          final v = e.value.trim();
+          if (v.isEmpty || v == '—' || v == '-') return false;
+          return seenValues.add(v);
+        })
+        .map((e) {
+          final v = e.value.trim();
+          if (v.startsWith('${e.key}:') || v.startsWith('المواصفات:')) {
+            return v;
+          }
+          return '${e.key}: $v';
+        })
         .join('\n');
     _existingSpecsController = TextEditingController(text: initialText);
 
@@ -304,28 +316,30 @@ class _QuoteBuilderDialogState extends State<QuoteBuilderDialog> {
     }
 
     final subList = [
-      OfferItemModel(
-        GROUP_CODE: '',
+      QuotationItemModel(
+        groupCode: widget.car.groupCode?.toString() ?? '',
         itemName: widget.car.itemName ?? '',
         colorCode: widget.car.colorCode ?? 0,
         itemCode: widget.car.itemCode ?? '',
         chassisNo: widget.car.chassisNo ?? '',
         makeYear: widget.car.makeYear ?? 0,
         qnty: 1,
-        price: _price,
+        price: _price.toDouble(),
         note: _carNote,
-        taxVal: _taxAmount,
-        paintingsVal: _platePrice,
+        taxVal: _taxAmount.toDouble(),
+        paintingsVal: _platePrice.toDouble(),
       ),
     ];
 
-    final offer = CreatOfferModel(
-      listDate: _today,
-      taamedDate: _today,
-      lastDate: _lastDate,
+    final now = DateTime.now();
+    final offer = CreatOfferInternalModel(
+      listDate: now,
+      taamedDate: now,
+      lastDate: beg.add(const Duration(days: 3)),
       customerNo: customerNo,
-      customerName: customerName,
-      customerMobile: _selectedCustomer?.tel1,
+      listDesc: '',
+      CUSTOMERNAME: customerName,
+      analytical: _selectedCustomer?.tel1 ?? '',
       represCode: _represNo,
       resType: 1,
       paymentType: _paymentType,
@@ -333,12 +347,12 @@ class _QuoteBuilderDialogState extends State<QuoteBuilderDialog> {
       guarFinal: 0,
       deliveryPeriod: 0,
       listPeriod: 3,
-      notes: null,
-      terms: _terms.isEmpty ? null : _terms,
-      total: _total,
+      notes: _carNote,
+      terms: _terms,
+      total: _total.toDouble(),
       subList: subList,
-      begDate: _begDateController.text,
-      endDate: _endDateController.text,
+      begDate: beg,
+      endDate: end,
     );
 
     context.read<AgentCubit>().addbookingpermission(offer);

@@ -1,12 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:car/core/network/status.state.dart';
 import 'package:car/core/error/failures.dart';
+import 'package:car/core/network/status.state.dart';
+import 'package:car/features/agent/data/model/creat_offer_internal_model.dart';
 import 'package:car/features/agent/data/model/creat_offer_model.dart';
 import 'package:car/features/agent/data/repo/agent_repo.dart';
 import 'package:car/features/agent/presentation/cubit/agent_state.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dartz/dartz.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AgentCubit extends Cubit<AgentState> {
   final AgentRepo agentRepo;
@@ -84,14 +85,10 @@ class AgentCubit extends Cubit<AgentState> {
     required int listType,
     required bool withChassis,
   }) {
-    return agentRepo.printOfferPrice(
-      listNo: listNo,
-      listType: listType,
-      withChassis: withChassis,
-    );
+    return agentRepo.printOfferPrice(listNo: listNo, listType: listType, withChassis: withChassis);
   }
 
-  Future<void> addbookingpermission(CreatOfferModel offer) async {
+  Future<void> addbookingpermission(CreatOfferInternalModel offer) async {
     emit(state.copyWith(bookingPermissionStatus: const StatusState.loading()));
     final result = await agentRepo.addbookingpermission(offer);
     result.fold(
@@ -99,7 +96,11 @@ class AgentCubit extends Cubit<AgentState> {
         emit(state.copyWith(bookingPermissionStatus: StatusState.failure(failure.errMessage)));
       },
       (response) {
-        emit(state.copyWith(bookingPermissionStatus: StatusState.success(response, message: response.message)));
+        emit(
+          state.copyWith(
+            bookingPermissionStatus: StatusState.success(response, message: response.message),
+          ),
+        );
       },
     );
   }
@@ -112,7 +113,11 @@ class AgentCubit extends Cubit<AgentState> {
         emit(state.copyWith(createOfferStatus: StatusState.failure(failure.errMessage)));
       },
       (response) {
-        emit(state.copyWith(createOfferStatus: StatusState.success(response, message: response.message)));
+        emit(
+          state.copyWith(
+            createOfferStatus: StatusState.success(response, message: response.message),
+          ),
+        );
       },
     );
   }
@@ -142,4 +147,3 @@ class AgentCubit extends Cubit<AgentState> {
     emit(state.copyWith(customerProfileStatus: const StatusState.initial()));
   }
 }
-
