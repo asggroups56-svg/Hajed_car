@@ -49,6 +49,7 @@ class RoutesName {
   static const String revenueReport = 'revenueReport';
   static const String revenueReports = 'revenueReports';
   static const String comparisonReports = 'comparisonReports';
+  static const String salesReport = 'salesReport';
   static const String addCar = 'addCar';
   static const String manageServices = 'manageServices';
   static const String inspectionReports = 'inspectionReports';

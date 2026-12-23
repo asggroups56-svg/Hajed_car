@@ -1,5 +1,3 @@
-import com.android.build.api.dsl.ApplicationExtension
-
 plugins {
     id("com.android.application")
     id("com.google.gms.google-services")
@@ -8,7 +6,7 @@ plugins {
     id("com.google.firebase.appdistribution")
 }
 
-extensions.configure<ApplicationExtension>("android") {
+android {
     namespace = "com.Hajed.car"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion

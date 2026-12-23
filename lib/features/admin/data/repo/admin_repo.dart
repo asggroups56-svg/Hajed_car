@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:car/core/cache/hive/hive_methods.dart';
 import 'package:car/core/error/failures.dart';
 import 'package:car/core/network/api_consumer.dart';
@@ -5,6 +8,7 @@ import 'package:car/core/network/end_points.dart';
 import 'package:car/features/admin/data/model/cars_response_model.dart';
 import 'package:car/features/admin/data/model/customer_model.dart';
 import 'package:car/features/admin/data/model/representative_model.dart';
+import 'package:car/features/admin/data/model/sales_report_request_model.dart';
 import 'package:car/features/admin/data/model/stock_statistics_model.dart';
 import 'package:car/features/home/data/model/cancel_reserved_car_model.dart';
 import 'package:car/features/home/data/model/cancel_reserved_car_response_model.dart';
@@ -24,6 +28,7 @@ abstract interface class AdminRepo {
     required String chassisNo,
     required String itemCode,
   });
+  Future<Either<Failure, Uint8List>> getSalesReportPdf(SalesReportRequestModel model);
 }
 
 class AdminRepoImp implements AdminRepo {
@@ -151,4 +156,61 @@ class AdminRepoImp implements AdminRepo {
     );
     return result.map((_) => unit);
   }
+
+  @override
+  Future<Either<Failure, Uint8List>> getSalesReportPdf(SalesReportRequestModel model) async {
+    return handleDioRequest<Uint8List>(
+      request: () async {
+        final queryParameters = Map<String, dynamic>.from(model.toJson())
+          ..removeWhere((_, value) => value == null);
+        final response = await apiConsumer.get(
+          EndPoints.salesReportPdf,
+          queryParameters: queryParameters,
+          asBytes: true,
+        );
+        final pdf = _extractPdfBytes(response);
+        if (pdf != null) return pdf;
+        throw const FormatException('Sales report returned a non-PDF response');
+      },
+    );
+  }
+
+  Uint8List? _extractPdfBytes(dynamic response) {
+    if (response is List<int>) {
+      final bytes = Uint8List.fromList(response);
+      if (_hasPdfSignature(bytes)) return bytes;
+      try {
+        return _extractPdfBytes(jsonDecode(utf8.decode(bytes)));
+      } catch (_) {
+        return null;
+      }
+    }
+    if (response is Map) {
+      for (final value in response.values) {
+        final pdf = _extractPdfBytes(value);
+        if (pdf != null) return pdf;
+      }
+    }
+    if (response is String) {
+      var encoded = response.trim();
+      const dataUriPrefix = 'data:application/pdf;base64,';
+      if (encoded.startsWith(dataUriPrefix)) {
+        encoded = encoded.substring(dataUriPrefix.length);
+      }
+      try {
+        final bytes = base64Decode(encoded);
+        if (_hasPdfSignature(bytes)) return bytes;
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  bool _hasPdfSignature(List<int> bytes) =>
+      bytes.length >= 4 &&
+      bytes[0] == 0x25 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x44 &&
+      bytes[3] == 0x46;
 }

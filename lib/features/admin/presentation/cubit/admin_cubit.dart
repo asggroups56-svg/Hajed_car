@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:car/core/network/status.state.dart';
+import 'package:car/features/admin/data/model/sales_report_request_model.dart';
 import 'package:car/features/admin/data/repo/admin_repo.dart';
 import 'package:car/features/admin/presentation/cubit/admin_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class AdminCubit extends Cubit<AdminState> {
   AdminRepo adminRepo;
   int _carsStatusRequestId = 0;
+  int _salesReportRequestId = 0;
 
   AdminCubit(this.adminRepo) : super(AdminState());
 
@@ -92,5 +96,34 @@ class AdminCubit extends Cubit<AdminState> {
       getCarsCountStatus();
       return true;
     });
+  }
+
+  Future<void> getSalesReport(SalesReportRequestModel model) async {
+    final requestId = ++_salesReportRequestId;
+    emit(state.copyWith(salesReportStatus: const StatusState.loading()));
+    final result = await adminRepo.getSalesReportPdf(model);
+    if (isClosed || requestId != _salesReportRequestId) return;
+
+    result.fold(
+      (failure) {
+        emit(
+          state.copyWith(
+            salesReportStatus: StatusState.failure(
+              failure.errMessage,
+              statusCode: failure.statusCode,
+            ),
+          ),
+        );
+      },
+      (Uint8List bytes) {
+        emit(state.copyWith(salesReportStatus: StatusState.success(bytes)));
+      },
+    );
+  }
+
+  void resetSalesReportStatus() {
+    if (isClosed) return;
+    _salesReportRequestId++;
+    emit(state.copyWith(salesReportStatus: const StatusState.initial()));
   }
 }

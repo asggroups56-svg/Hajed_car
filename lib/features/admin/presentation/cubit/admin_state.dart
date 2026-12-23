@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:car/core/network/status.state.dart';
 import 'package:car/features/admin/data/model/cars_response_model.dart';
 import 'package:car/features/admin/data/model/customer_model.dart';
@@ -11,12 +13,14 @@ class AdminState extends Equatable {
   final StatusState<List<RepresentativeModel>> searchRepresentativesStatus;
   final StatusState<List<CustomerModel>> searchCustomersStatus;
   final StatusState<List<CustomerModel>> searchSuppliersStatus;
+  final StatusState<Uint8List> salesReportStatus;
   const AdminState({
     this.getCarsCountStatus = const StatusState.initial(),
     this.getCarsStatus = const StatusState.initial(),
     this.searchRepresentativesStatus = const StatusState.initial(),
     this.searchCustomersStatus = const StatusState.initial(),
     this.searchSuppliersStatus = const StatusState.initial(),
+    this.salesReportStatus = const StatusState.initial(),
   });
   AdminState copyWith({
     StatusState<List<StockStatisticsModel>>? getCarsCountStatus,
@@ -24,6 +28,7 @@ class AdminState extends Equatable {
     StatusState<List<RepresentativeModel>>? searchRepresentativesStatus,
     StatusState<List<CustomerModel>>? searchCustomersStatus,
     StatusState<List<CustomerModel>>? searchSuppliersStatus,
+    StatusState<Uint8List>? salesReportStatus,
   }) {
     return AdminState(
       getCarsCountStatus: getCarsCountStatus ?? this.getCarsCountStatus,
@@ -31,6 +36,7 @@ class AdminState extends Equatable {
       searchRepresentativesStatus: searchRepresentativesStatus ?? this.searchRepresentativesStatus,
       searchCustomersStatus: searchCustomersStatus ?? this.searchCustomersStatus,
       searchSuppliersStatus: searchSuppliersStatus ?? this.searchSuppliersStatus,
+      salesReportStatus: salesReportStatus ?? this.salesReportStatus,
     );
   }
 
@@ -41,5 +47,6 @@ class AdminState extends Equatable {
     searchRepresentativesStatus,
     searchCustomersStatus,
     searchSuppliersStatus,
+    salesReportStatus,
   ];
 }

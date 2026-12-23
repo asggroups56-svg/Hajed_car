@@ -37,6 +37,7 @@ class EndPoints {
   static const String deleteAccount = 'api/Account/delete_account';
   static const String addExternalofferprice = 'DeltagroupService/Cars/AddExternalofferprice';
   static const String getExternalofferprice = 'DeltagroupService/Cars/GetExternalofferpriceData';
+  static const String salesReportPdf = 'DeltagroupService/Cars/Sales_Report_pdf';
   static const String monthlyAccountComparisonReport = 'Report/MonthlyAccountComparsionReport';
   static const String monthlyCostCentersComparisonReport =
       'Report/MonthlyCostCentersComparsionReport';

@@ -18,7 +18,7 @@ void main() async {
     AppConfig.init(
       appFlavor: AppFlavor.dev,
       appBaseUrl: 'https://delta-asg.com:54513/',
-      appBaseImage: 'https://delta-asg.com:54513 /MyVirtualDir/',
+      appBaseImage: 'https://delta-asg.com:54513/MyVirtualDir/',
     );
   }
   await SystemChrome.setPreferredOrientations([

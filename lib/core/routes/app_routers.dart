@@ -205,6 +205,18 @@ class AppRouters {
         return MaterialPageRoute(
           builder: (_) => const AccountComparisonReportsScreen(),
         );
+      case RoutesName.salesReport:
+        return ModalBottomSheetRoute<void>(
+          settings: settings,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: Colors.transparent,
+          modalBarrierColor: Colors.black.withValues(alpha: .5),
+          builder: (_) => BlocProvider.value(
+            value: sl<AdminCubit>(),
+            child: const SalesReportScreen(),
+          ),
+        );
       case RoutesName.addCar:
         return MaterialPageRoute(builder: (_) => const AddCarScreen());
       case RoutesName.inspectionReports:

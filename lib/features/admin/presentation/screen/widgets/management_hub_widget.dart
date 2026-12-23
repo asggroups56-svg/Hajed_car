@@ -44,6 +44,12 @@ class ManagementHubWidget extends StatelessWidget {
               color: AppColor.greenColor(context),
               onTap: () => Navigator.pushNamed(context, RoutesName.adminLoanApplications),
             ),
+            HubItemWidget(
+              label: AppLocaleKey.salesReport.tr(),
+              icon: Icons.receipt_long_rounded,
+              color: AppColor.orangeColor(context),
+              onTap: () => Navigator.pushNamed(context, RoutesName.salesReport),
+            ),
 
             // HubItemWidget(
             //   label: AppLocaleKey.adminCustomerInquiries.tr(),
