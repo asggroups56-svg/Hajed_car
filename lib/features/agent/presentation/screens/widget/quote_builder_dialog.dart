@@ -678,19 +678,22 @@ class _QuoteBuilderDialogState extends State<QuoteBuilderDialog> {
                             color: AppColor.primaryColor(context).withValues(alpha: 0.2),
                           ),
                         ),
-                        child: CheckboxListTile(
-                          value: _addCustomsCard,
-                          onChanged: (val) => setState(() => _addCustomsCard = val ?? false),
-                          activeColor: AppColor.primaryColor(context),
-                          controlAffinity: ListTileControlAffinity.leading,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-                          title: Text(
-                            context.locale.languageCode == 'ar'
-                                ? 'إضافة البطاقة الجمركية'
-                                : 'Add Customs Card',
-                            style: AppTextStyle.bodyMedium(context).copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColor.blackTextColor(context),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: CheckboxListTile(
+                            value: _addCustomsCard,
+                            onChanged: (val) => setState(() => _addCustomsCard = val ?? false),
+                            activeColor: AppColor.primaryColor(context),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            contentPadding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                            title: Text(
+                              context.locale.languageCode == 'ar'
+                                  ? 'إضافة البطاقة الجمركية'
+                                  : 'Add Customs Card',
+                              style: AppTextStyle.bodyMedium(context).copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColor.blackTextColor(context),
+                              ),
                             ),
                           ),
                         ),

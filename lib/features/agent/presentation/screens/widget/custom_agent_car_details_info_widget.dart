@@ -47,20 +47,24 @@ class CustomAgentCarDetailsInfoWidget extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              QuickInfo(
-                icon: Icons.calendar_today_rounded,
-                title: AppLocaleKey.agentYearMade.tr(),
-                value: car.year,
+              Expanded(
+                child: QuickInfo(
+                  icon: Icons.calendar_today_rounded,
+                  title: AppLocaleKey.agentYearMade.tr(),
+                  value: car.year,
+                ),
               ),
               QuickInfo(
                 icon: Icons.numbers,
                 title: AppLocaleKey.agentSimNumber.tr(),
                 value: car.chassisNo,
               ),
-              QuickInfo(
-                icon: Icons.palette_rounded,
-                title: AppLocaleKey.agentColor.tr(),
-                value: car.color,
+              Expanded(
+                child: QuickInfo(
+                  icon: Icons.palette_rounded,
+                  title: AppLocaleKey.agentColor.tr(),
+                  value: car.color,
+                ),
               ),
             ],
           ),

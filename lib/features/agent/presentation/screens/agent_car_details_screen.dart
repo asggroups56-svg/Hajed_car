@@ -14,17 +14,17 @@ import 'package:car/core/theme/app_text_style.dart';
 import 'package:car/core/utils/common_methods.dart';
 import 'package:car/core/utils/reservation_duration.dart';
 import 'package:car/features/agent/data/model/agent_models.dart';
-import 'package:car/features/cars/presentation/widget/full_image_gallery_screen.dart';
-import 'package:car/features/home/data/model/brand_cars_data_model.dart';
 import 'package:car/features/agent/data/model/customer_model.dart';
 import 'package:car/features/agent/presentation/cubit/agent_cubit.dart';
 import 'package:car/features/agent/presentation/screens/widget/custom_agent_car_details_info_widget.dart';
 import 'package:car/features/agent/presentation/screens/widget/customer_dropdown_widget.dart';
 import 'package:car/features/agent/presentation/screens/widget/icon_btn_widget.dart';
 import 'package:car/features/agent/presentation/screens/widget/quote_builder_dialog.dart';
+import 'package:car/features/cars/presentation/widget/full_image_gallery_screen.dart';
 import 'package:car/features/cars/presentation/widget/reservation_terms_checkbox_widget.dart';
 import 'package:car/features/cart/presentation/view/cubit/cart_cubit.dart';
 import 'package:car/features/home/data/model/add_booking_permission_model.dart';
+import 'package:car/features/home/data/model/brand_cars_data_model.dart';
 import 'package:car/features/home/data/model/send_whatsapp_model.dart';
 import 'package:car/features/home/presentation/cubit/home_cubit.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -51,8 +51,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
   String _pendingCustomerName = '';
   double _pendingDeposit = 0;
   int _pendingReservationType = 0; // 0: فرد, 1: معرض, 2: بنك
-  Duration _pendingReservationDuration =
-      ReservationDurations.agentIndividualDefault;
+  Duration _pendingReservationDuration = ReservationDurations.agentIndividualDefault;
   DateTime? _pendingReservationStart;
 
   void _sendBookingWhatsApp(String bookingNo) {
@@ -67,9 +66,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
           ? widget.car.color
           : (widget.car.bodyColor.isNotEmpty && widget.car.bodyColor != '—'
                 ? widget.car.bodyColor
-                : (widget.car.colorCode?.isNotEmpty == true
-                      ? widget.car.colorCode!
-                      : '—'));
+                : (widget.car.colorCode?.isNotEmpty == true ? widget.car.colorCode! : '—'));
 
       final carYear = (widget.car.year.isNotEmpty && widget.car.year != '—')
           ? widget.car.year
@@ -92,9 +89,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
           'العربون: ${money.format(_pendingDeposit)} ر.س\n';
     }
 
-    context.read<HomeCubit>().sendWhatsApp(
-      SendWhatsAppModel(toNumber: phone, text: textMsg),
-    );
+    context.read<HomeCubit>().sendWhatsApp(SendWhatsAppModel(toNumber: phone, text: textMsg));
   }
 
   @override
@@ -104,8 +99,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
 
     return BlocListener<HomeCubit, HomeState>(
       listenWhen: (previous, current) =>
-          previous.addBookingPermissionResponseModel !=
-          current.addBookingPermissionResponseModel,
+          previous.addBookingPermissionResponseModel != current.addBookingPermissionResponseModel,
       listener: (context, state) {
         final status = state.addBookingPermissionResponseModel;
         if (status.isSuccess && status.data?.success == true) {
@@ -116,8 +110,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
             startsAt: reservationStart,
             duration: _pendingReservationDuration,
           );
-          final representativeName =
-              (HiveMethods.getUserName() ?? '').trim().isNotEmpty
+          final representativeName = (HiveMethods.getUserName() ?? '').trim().isNotEmpty
               ? HiveMethods.getUserName()!.trim()
               : widget.car.reservedName;
           final reservedCar = widget.car.toCarModel(
@@ -142,16 +135,11 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
           // The booking is complete: notify the customer on WhatsApp, then
           // leave the screen.
           _sendBookingWhatsApp(bookingNo);
-          NotificationService.showReservationCreatedNotification(
-            carName: widget.car.itemName,
-          );
-          final msg =
-              status.data?.msg ??
-              (isArabic ? 'تم الحفظ بنجاح' : 'Saved successfully');
+          NotificationService.showReservationCreatedNotification(carName: widget.car.itemName);
+          final msg = status.data?.msg ?? (isArabic ? 'تم الحفظ بنجاح' : 'Saved successfully');
           CommonMethods.showToast(message: msg, type: ToastType.success);
           Navigator.pop(context);
-        } else if (status.isSuccess &&
-            (status.data == null || status.data?.success == false)) {
+        } else if (status.isSuccess && (status.data == null || status.data?.success == false)) {
           setState(() => _isLoading = false);
           CommonMethods.showToast(
             message:
@@ -166,35 +154,28 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
           CommonMethods.showToast(
             message:
                 status.error ??
-                (isArabic
-                    ? 'حدث خطأ أثناء حفظ الحجز'
-                    : 'Error occurred while saving reservation'),
+                (isArabic ? 'حدث خطأ أثناء حفظ الحجز' : 'Error occurred while saving reservation'),
             type: ToastType.error,
           );
         }
       },
       child: Scaffold(
         backgroundColor: AppColor.scaffoldColor(context),
-        bottomNavigationBar:
-            widget.car.availability == CarAvailability.available
+        bottomNavigationBar: widget.car.availability == CarAvailability.available
             ? Container(
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
                   color: AppColor.cardColor(context),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColor.blackColor(
-                        context,
-                      ).withValues(alpha: .04),
+                      color: AppColor.blackColor(context).withValues(alpha: .04),
                       blurRadius: 20,
                       offset: const Offset(0, -2),
                     ),
                   ],
                 ),
                 child: CustomButton(
-                  onPressed:
-                      (widget.car.availability == CarAvailability.available &&
-                          !_isLoading)
+                  onPressed: (widget.car.availability == CarAvailability.available && !_isLoading)
                       ? () {
                           _showReserveDialog();
                         }
@@ -248,14 +229,9 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                   if (widget.car.availability == CarAvailability.available)
                     TextButton(
                       child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 16.w,
-                          vertical: 8.h,
-                        ),
+                        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                         decoration: BoxDecoration(
-                          color: AppColor.primaryColor(
-                            context,
-                          ).withValues(alpha: .1),
+                          color: AppColor.primaryColor(context).withValues(alpha: .1),
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                         child: Text(
@@ -273,16 +249,12 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                           existingSpecs: {
                             if (widget.car.specificName != null &&
                                 widget.car.specificName!.trim().isNotEmpty)
-                              (isArabic ? 'المواصفات' : 'Specifications'):
-                                  widget.car.specificName!.trim(),
+                              (isArabic ? 'المواصفات' : 'Specifications'): widget.car.specificName!
+                                  .trim(),
                             if (widget.car.luxury != null &&
                                 widget.car.luxury!.trim().isNotEmpty &&
-                                widget.car.luxury!.trim() !=
-                                    widget.car.specificName?.trim())
-                              (isArabic ? 'درجة الفخامة' : 'Luxury'): widget
-                                  .car
-                                  .luxury!
-                                  .trim(),
+                                widget.car.luxury!.trim() != widget.car.specificName?.trim())
+                              (isArabic ? 'درجة الفخامة' : 'Luxury'): widget.car.luxury!.trim(),
                           },
                         );
                         if (success == true && context.mounted) {
@@ -296,12 +268,9 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                   background: GestureDetector(
                     onTap: () {
                       final images = <String>[
-                        if (widget.car.imageUrl.trim().isNotEmpty)
-                          widget.car.imageUrl.trim(),
+                        if (widget.car.imageUrl.trim().isNotEmpty) widget.car.imageUrl.trim(),
                         ...widget.car.extraImages.where(
-                          (e) =>
-                              e.trim().isNotEmpty &&
-                              e.trim() != widget.car.imageUrl.trim(),
+                          (e) => e.trim().isNotEmpty && e.trim() != widget.car.imageUrl.trim(),
                         ),
                       ];
                       if (images.isEmpty) return;
@@ -335,8 +304,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                               doorNo: 0,
                               addType: 0,
                               colorCode: 0,
-                              makeYear:
-                                  int.tryParse(widget.car.year.toString()) ?? 0,
+                              makeYear: int.tryParse(widget.car.year.toString()) ?? 0,
                               notifyType: 0,
                               supplierCd: 0,
                               buyDate: '',
@@ -357,25 +325,18 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                       children: [
                         () {
                           final images = <String>[
-                            if (widget.car.imageUrl.trim().isNotEmpty)
-                              widget.car.imageUrl.trim(),
+                            if (widget.car.imageUrl.trim().isNotEmpty) widget.car.imageUrl.trim(),
                             ...widget.car.extraImages.where(
-                              (e) =>
-                                  e.trim().isNotEmpty &&
-                                  e.trim() != widget.car.imageUrl.trim(),
+                              (e) => e.trim().isNotEmpty && e.trim() != widget.car.imageUrl.trim(),
                             ),
                           ];
                           if (images.isEmpty) {
                             return Container(
-                              color: AppColor.blueColor(
-                                context,
-                              ).withValues(alpha: .08),
+                              color: AppColor.blueColor(context).withValues(alpha: .08),
                               child: Icon(
                                 Icons.directions_car_filled_rounded,
                                 size: 150.sp,
-                                color: AppColor.blueColor(
-                                  context,
-                                ).withValues(alpha: .25),
+                                color: AppColor.blueColor(context).withValues(alpha: .25),
                               ),
                             );
                           }
@@ -404,9 +365,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                               end: Alignment.bottomCenter,
                               colors: [
                                 Colors.transparent,
-                                AppColor.blackColor(
-                                  context,
-                                ).withValues(alpha: .75),
+                                AppColor.blackColor(context).withValues(alpha: .75),
                               ],
                             ),
                           ),
@@ -419,21 +378,17 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 12.w,
-                                  vertical: 6.h,
-                                ),
+                                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                                 decoration: BoxDecoration(
                                   color: availabilityColor,
                                   borderRadius: BorderRadius.circular(12.r),
                                 ),
                                 child: Text(
                                   widget.car.availabilityLabel,
-                                  style: AppTextStyle.bodySmall(context)
-                                      .copyWith(
-                                        color: AppColor.whiteColor(context),
-                                        fontWeight: FontWeight.w900,
-                                      ),
+                                  style: AppTextStyle.bodySmall(context).copyWith(
+                                    color: AppColor.whiteColor(context),
+                                    fontWeight: FontWeight.w900,
+                                  ),
                                 ),
                               ),
 
@@ -441,22 +396,19 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
 
                               Text(
                                 widget.car.brand,
-                                style: AppTextStyle.bodyMedium(context)
-                                    .copyWith(
-                                      color: Colors.white70,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                style: AppTextStyle.bodyMedium(
+                                  context,
+                                ).copyWith(color: Colors.white70, fontWeight: FontWeight.w700),
                               ),
 
                               Gap(4.h),
 
                               Text(
                                 widget.car.name,
-                                style: AppTextStyle.titleLarge(context)
-                                    .copyWith(
-                                      color: AppColor.whiteColor(context),
-                                      fontWeight: FontWeight.w900,
-                                    ),
+                                style: AppTextStyle.titleLarge(context).copyWith(
+                                  color: AppColor.whiteColor(context),
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
 
                               Gap(12.h),
@@ -469,32 +421,22 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                   ValueWithCurrencyIcon(
                                     text:
                                         '${NumberFormat('#,##0', 'en_US').format(widget.car.priceWithVat)} ${AppLocaleKey.sar.tr()}',
-                                    textStyle: AppTextStyle.titleLarge(context)
-                                        .copyWith(
-                                          color: AppColor.whiteColor(context),
-                                          fontWeight: FontWeight.w900,
-                                        ),
+                                    textStyle: AppTextStyle.titleLarge(context).copyWith(
+                                      color: AppColor.whiteColor(context),
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                   Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 8.w,
-                                      vertical: 3.h,
-                                    ),
+                                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                                     decoration: BoxDecoration(
-                                      color: AppColor.whiteColor(
-                                        context,
-                                      ).withValues(alpha: 0.2),
+                                      color: AppColor.whiteColor(context).withValues(alpha: 0.2),
                                       borderRadius: BorderRadius.circular(6.r),
                                       border: Border.all(
-                                        color: AppColor.whiteColor(
-                                          context,
-                                        ).withValues(alpha: 0.3),
+                                        color: AppColor.whiteColor(context).withValues(alpha: 0.3),
                                       ),
                                     ),
                                     child: Text(
-                                      isArabic
-                                          ? 'شامل الضريبة واللوحات'
-                                          : 'Inc. VAT & Plates',
+                                      isArabic ? 'شامل الضريبة واللوحات' : 'Inc. VAT & Plates',
                                       style: TextStyle(
                                         color: AppColor.whiteColor(context),
                                         fontSize: 10.sp,
@@ -556,10 +498,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                       reservationType = typeIndex;
                     }),
                     child: Container(
-                      padding: EdgeInsets.symmetric(
-                        vertical: 10.h,
-                        horizontal: 2.w,
-                      ),
+                      padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 2.w),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColor.primaryColor(dialogContext)
@@ -583,16 +522,13 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                           child: Text(
                             title,
                             textAlign: TextAlign.center,
-                            style: AppTextStyle.bodySmall(dialogContext)
-                                .copyWith(
-                                  color: isSelected
-                                      ? AppColor.whiteColor(dialogContext)
-                                      : AppColor.blackTextColor(
-                                          dialogContext,
-                                        ).withValues(alpha: 0.7),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11.5.sp,
-                                ),
+                            style: AppTextStyle.bodySmall(dialogContext).copyWith(
+                              color: isSelected
+                                  ? AppColor.whiteColor(dialogContext)
+                                  : AppColor.blackTextColor(dialogContext).withValues(alpha: 0.7),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11.5.sp,
+                            ),
                           ),
                         ),
                       ),
@@ -603,17 +539,12 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
 
               return SafeArea(
                 child: Padding(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.of(context).viewInsets.bottom,
-                  ),
+                  padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
                   child: Container(
                     constraints: BoxConstraints(maxHeight: 0.85.sh),
                     child: SingleChildScrollView(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 20.w,
-                          vertical: 24.h,
-                        ),
+                        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
                         child: Form(
                           key: formKey,
                           child: Column(
@@ -632,27 +563,18 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                     ),
                                     child: Icon(
                                       Icons.bookmark_add_rounded,
-                                      color: AppColor.primaryColor(
-                                        dialogContext,
-                                      ),
+                                      color: AppColor.primaryColor(dialogContext),
                                       size: 24.sp,
                                     ),
                                   ),
                                   Gap(12.w),
                                   Expanded(
                                     child: Text(
-                                      isArabic
-                                          ? 'حجز سيارة للعميل'
-                                          : 'Reserve Car for Customer',
-                                      style:
-                                          AppTextStyle.titleMedium(
-                                            dialogContext,
-                                          ).copyWith(
-                                            fontWeight: FontWeight.w900,
-                                            color: AppColor.blackTextColor(
-                                              dialogContext,
-                                            ),
-                                          ),
+                                      isArabic ? 'حجز سيارة للعميل' : 'Reserve Car for Customer',
+                                      style: AppTextStyle.titleMedium(dialogContext).copyWith(
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColor.blackTextColor(dialogContext),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -665,18 +587,15 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                 isOpen: isCustomerDropdownOpen,
                                 searchController: searchController,
                                 onToggle: () => setModalState(() {
-                                  isCustomerDropdownOpen =
-                                      !isCustomerDropdownOpen;
+                                  isCustomerDropdownOpen = !isCustomerDropdownOpen;
                                 }),
                                 onSelect: (CustomerModel c) {
                                   setModalState(() {
                                     selectedCustomer = c;
                                     isCustomerDropdownOpen = false;
                                     phoneController.text = c.tel1 ?? '';
-                                    final custNameLower = (c.customerName ?? '')
-                                        .toLowerCase();
-                                    final typeLower = (c.customerTypeName ?? '')
-                                        .toLowerCase();
+                                    final custNameLower = (c.customerName ?? '').toLowerCase();
+                                    final typeLower = (c.customerTypeName ?? '').toLowerCase();
                                     if (custNameLower.contains('معرض') ||
                                         custNameLower.contains('معارض') ||
                                         custNameLower.contains('showroom') ||
@@ -695,14 +614,11 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                       reservationType = 0;
                                     }
                                     searchController.clear();
-                                    context.read<AgentCubit>().getCustomer(
-                                      null,
-                                    );
+                                    context.read<AgentCubit>().getCustomer(null);
                                   });
                                 },
-                                onSearch: (v) => context
-                                    .read<AgentCubit>()
-                                    .getCustomer(v.isEmpty ? null : v),
+                                onSearch: (v) =>
+                                    context.read<AgentCubit>().getCustomer(v.isEmpty ? null : v),
                                 context: dialogContext,
                               ),
                               Gap(16.h),
@@ -719,10 +635,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                 ),
                                 child: Row(
                                   children: [
-                                    buildTab(
-                                      isArabic ? 'فرد' : 'Individual',
-                                      0,
-                                    ),
+                                    buildTab(isArabic ? 'فرد' : 'Individual', 0),
                                     Gap(4.w),
                                     buildTab(isArabic ? 'معرض' : 'Showroom', 1),
                                     Gap(4.w),
@@ -733,9 +646,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                               Gap(16.h),
                               CustomFormField(
                                 controller: phoneController,
-                                hintText: isArabic
-                                    ? 'رقم جوال العميل'
-                                    : 'Customer Phone Number',
+                                hintText: isArabic ? 'رقم جوال العميل' : 'Customer Phone Number',
                                 radius: 12.r,
                                 keyboardType: TextInputType.phone,
                                 maxLength: 10,
@@ -784,11 +695,8 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                   ],
                                 ),
                                 validator: (value) {
-                                  if (value != null &&
-                                      value.trim().isNotEmpty) {
-                                    final amount = double.tryParse(
-                                      value.trim(),
-                                    );
+                                  if (value != null && value.trim().isNotEmpty) {
+                                    final amount = double.tryParse(value.trim());
                                     if (amount == null) {
                                       return isArabic
                                           ? 'الرجاء إدخال رقم صحيح'
@@ -811,8 +719,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                               Gap(16.h),
                               CustomFormField(
                                 controller: notesController,
-                                hintText: AppLocaleKey.agentBookingNotesHint
-                                    .tr(),
+                                hintText: AppLocaleKey.agentBookingNotesHint.tr(),
                                 radius: 12.r,
                                 maxLines: 3,
                                 keyboardType: TextInputType.multiline,
@@ -833,35 +740,23 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                 children: [
                                   Expanded(
                                     child: TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(dialogContext),
+                                      onPressed: () => Navigator.pop(dialogContext),
                                       style: TextButton.styleFrom(
-                                        padding: EdgeInsets.symmetric(
-                                          vertical: 14.h,
-                                        ),
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            12.r,
-                                          ),
+                                          borderRadius: BorderRadius.circular(12.r),
                                           side: BorderSide(
-                                            color: AppColor.borderColor(
-                                              dialogContext,
-                                            ),
+                                            color: AppColor.borderColor(dialogContext),
                                           ),
                                         ),
                                       ),
                                       child: Text(
                                         isArabic ? 'إلغاء' : 'Cancel',
-                                        style:
-                                            AppTextStyle.bodySmall(
-                                              dialogContext,
-                                            ).copyWith(
-                                              color: AppColor.greyColor(
-                                                dialogContext,
-                                              ),
-                                              fontWeight: FontWeight.bold,
-                                              letterSpacing: 0.5,
-                                            ),
+                                        style: AppTextStyle.bodySmall(dialogContext).copyWith(
+                                          color: AppColor.greyColor(dialogContext),
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 0.5,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -870,10 +765,8 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                     child: CustomButton(
                                       radius: 12.r,
                                       onPressed: () {
-                                        final customerNo =
-                                            selectedCustomer?.customerNo;
-                                        if (customerNo == null ||
-                                            customerNo <= 0) {
+                                        final customerNo = selectedCustomer?.customerNo;
+                                        if (customerNo == null || customerNo <= 0) {
                                           CommonMethods.showToast(
                                             message: isArabic
                                                 ? 'يرجى اختيار عميل قبل تأكيد الحجز'
@@ -892,50 +785,31 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
                                           return;
                                         }
                                         if (formKey.currentState!.validate()) {
-                                          final phone = phoneController.text
-                                              .trim();
+                                          final phone = phoneController.text.trim();
                                           final deposit =
-                                              double.tryParse(
-                                                depositController.text.trim(),
-                                              ) ??
-                                              0.0;
+                                              double.tryParse(depositController.text.trim()) ?? 0.0;
                                           Navigator.pop(dialogContext);
                                           _submitReservation(
-                                            customerName:
-                                                selectedCustomer
-                                                    ?.customerName ??
-                                                '',
+                                            customerName: selectedCustomer?.customerName ?? '',
                                             customerPhone: phone,
                                             depositAmount: deposit,
                                             customerNo: customerNo,
                                             reservationType: reservationType,
-                                            reservationDuration:
-                                                ReservationDurations.forAgentType(
-                                                  reservationType,
-                                                ),
+                                            reservationDuration: ReservationDurations.forAgentType(
+                                              reservationType,
+                                            ),
                                             notes: notesController.text.trim(),
                                           );
                                         }
                                       },
                                       child: _isLoading
-                                          ? CustomLoading(
-                                              color: AppColor.whiteColor(
-                                                dialogContext,
-                                              ),
-                                            )
+                                          ? CustomLoading(color: AppColor.whiteColor(dialogContext))
                                           : Text(
-                                              isArabic
-                                                  ? 'تأكيد الحجز'
-                                                  : 'Confirm Reservation',
-                                              style:
-                                                  AppTextStyle.bodySmall(
-                                                    dialogContext,
-                                                  ).copyWith(
-                                                    color: AppColor.whiteColor(
-                                                      dialogContext,
-                                                    ),
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
+                                              isArabic ? 'تأكيد الحجز' : 'Confirm Reservation',
+                                              style: AppTextStyle.bodySmall(dialogContext).copyWith(
+                                                color: AppColor.whiteColor(dialogContext),
+                                                fontWeight: FontWeight.w800,
+                                              ),
                                             ),
                                     ),
                                   ),
@@ -968,10 +842,7 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
     setState(() => _isLoading = true);
 
     final now = DateTime.now();
-    final reservationWindow = ReservationWindow(
-      startsAt: now,
-      duration: reservationDuration,
-    );
+    final reservationWindow = ReservationWindow(startsAt: now, duration: reservationDuration);
     final todayStr = reservationWindow.startIso;
     final futureDateStr = reservationWindow.endIso;
 
@@ -983,15 +854,11 @@ class _AgentCarDetailsScreenState extends State<AgentCarDetailsScreen> {
     // Representative bookings are filtered by REPRES_CODE in the agent's
     // reservations views, so the request must send the same representative
     // number those views query with.
-    final represCode =
-        int.tryParse(HiveMethods.getRepresentativeCode() ?? '') ?? 0;
-    final double vatSerial =
-        double.tryParse(HiveMethods.getVatNumber().toString()) ?? 15.0;
+    final represCode = int.tryParse(HiveMethods.getRepresentativeCode() ?? '') ?? 0;
+    final double vatSerial = double.tryParse(HiveMethods.getVatNumber().toString()) ?? 15.0;
     final double basePrice = widget.car.price;
     final double totalWithTax = basePrice * ((100 + vatSerial) / 100);
-    final double taxValue = double.parse(
-      (totalWithTax - basePrice).toStringAsFixed(2),
-    );
+    final double taxValue = double.parse((totalWithTax - basePrice).toStringAsFixed(2));
 
     final String typeTitle;
     switch (reservationType) {

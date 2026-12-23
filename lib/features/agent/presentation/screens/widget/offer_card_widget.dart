@@ -11,8 +11,15 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 
 class OfferCard extends StatelessWidget {
-  const OfferCard({super.key, required this.offer});
+  const OfferCard({
+    super.key,
+    required this.offer,
+    this.onViewCustomsCard,
+    this.onDownloadCustomsCard,
+  });
   final OfferModel offer;
+  final VoidCallback? onViewCustomsCard;
+  final VoidCallback? onDownloadCustomsCard;
 
   @override
   Widget build(BuildContext context) {
@@ -251,6 +258,69 @@ class OfferCard extends StatelessWidget {
               ],
             ),
           ),
+          if (onViewCustomsCard != null || onDownloadCustomsCard != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 14.h),
+              child: Row(
+                children: [
+                  if (onViewCustomsCard != null)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onViewCustomsCard,
+                        icon: Icon(
+                          Icons.badge_outlined,
+                          size: 16.sp,
+                          color: AppColor.primaryColor(context),
+                        ),
+                        label: Text(
+                          context.locale.languageCode == 'ar'
+                              ? 'عرض البطاقة الجمركية'
+                              : 'View Customs Card',
+                          style: AppTextStyle.bodySmall(context).copyWith(
+                            color: AppColor.primaryColor(context),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: AppColor.primaryColor(context).withValues(alpha: 0.3),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                          padding: EdgeInsets.symmetric(vertical: 8.h),
+                        ),
+                      ),
+                    ),
+                  if (onViewCustomsCard != null && onDownloadCustomsCard != null) Gap(8.w),
+                  if (onDownloadCustomsCard != null)
+                    OutlinedButton.icon(
+                      onPressed: onDownloadCustomsCard,
+                      icon: Icon(
+                        Icons.download_rounded,
+                        size: 16.sp,
+                        color: AppColor.primaryColor(context),
+                      ),
+                      label: Text(
+                        context.locale.languageCode == 'ar' ? 'تحميل' : 'Download',
+                        style: AppTextStyle.bodySmall(context).copyWith(
+                          color: AppColor.primaryColor(context),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                          color: AppColor.primaryColor(context).withValues(alpha: 0.3),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                      ),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );

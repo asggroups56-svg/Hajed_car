@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:car/core/error/failures.dart';
 import 'package:car/core/network/status.state.dart';
+import 'package:car/features/agent/data/model/car_customs_file_model.dart';
 import 'package:car/features/agent/data/model/creat_offer_internal_model.dart';
 import 'package:car/features/agent/data/model/creat_offer_model.dart';
 import 'package:car/features/agent/data/repo/agent_repo.dart';
@@ -117,6 +118,13 @@ class AgentCubit extends Cubit<AgentState> {
       makeYear: makeYear,
       colorCode: colorCode,
     );
+  }
+
+  Future<Either<Failure, List<CarCustomsFileModel>>> getCarsImageData({
+    required int id,
+    required String makeYear,
+  }) {
+    return agentRepo.getCarsImageData(id: id, makeYear: makeYear);
   }
 
   Future<void> addExternalofferprice(CreatOfferModel offer) async {

@@ -5,6 +5,7 @@ import 'package:car/core/cache/hive/hive_methods.dart';
 import 'package:car/core/error/failures.dart';
 import 'package:car/core/network/api_consumer.dart';
 import 'package:car/core/network/end_points.dart';
+import 'package:car/features/agent/data/model/car_customs_file_model.dart';
 import 'package:car/features/agent/data/model/color_model.dart';
 import 'package:car/features/agent/data/model/creat_offer_internal_model.dart';
 import 'package:car/features/agent/data/model/creat_offer_model.dart';
@@ -31,6 +32,10 @@ abstract interface class AgentRepo {
     required int listNo,
     required String makeYear,
     required int colorCode,
+  });
+  Future<Either<Failure, List<CarCustomsFileModel>>> getCarsImageData({
+    required int id,
+    required String makeYear,
   });
   Future<Either<Failure, Uint8List>> printOfferPrice({
     required int listNo,
@@ -143,6 +148,22 @@ class AgentImplRepo implements AgentRepo {
           headers: {'username': Uri.encodeComponent(HiveMethods.getUserName().toString())},
         );
         return unit;
+      },
+    );
+  }
+
+  @override
+  Future<Either<Failure, List<CarCustomsFileModel>>> getCarsImageData({
+    required int id,
+    required String makeYear,
+  }) async {
+    return handleDioRequest(
+      request: () async {
+        final response = await apiConsumer.get(
+          EndPoints.carsimage,
+          queryParameters: {'id': id, 'Makeyear': makeYear},
+        );
+        return CarCustomsFileModel.listFromResponse(response['Data']);
       },
     );
   }
