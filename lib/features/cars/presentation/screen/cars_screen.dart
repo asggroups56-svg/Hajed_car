@@ -2,11 +2,14 @@ import 'package:car/core/cache/hive/hive_methods.dart';
 import 'package:car/core/custom_widgets/custom_image/custom_network_image.dart';
 import 'package:car/core/custom_widgets/custom_loading/custom_loading.dart';
 import 'package:car/core/localization/app_locale_keys.dart';
+import 'package:car/core/routes/routes_name.dart';
 import 'package:car/core/theme/app_colors.dart';
 import 'package:car/core/theme/app_text_style.dart';
+import 'package:car/core/utils/navigator_methods.dart';
 import 'package:car/features/cars/presentation/screen/widget/car_search_header_widget.dart';
 import 'package:car/features/cars/presentation/screen/widget/grid_car_card_widget.dart';
 import 'package:car/features/cars/presentation/screen/widget/premium_car_card_widget.dart';
+import 'package:car/features/cars/presentation/widget/cars_brand_filter_bar_widget.dart';
 import 'package:car/features/home/data/model/brand_cars_data_model.dart';
 import 'package:car/features/home/data/model/financing_ad_model.dart';
 import 'package:car/features/home/presentation/cubit/home_cubit.dart';
@@ -28,6 +31,8 @@ class CarsScreen extends StatefulWidget {
 enum _CarPriceSort { none, lowToHigh, highToLow }
 
 class _CarsScreenState extends State<CarsScreen> {
+  static int _handledCarsRefreshRequest = 0;
+
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   _CarPriceSort _priceSort = _CarPriceSort.none;
@@ -51,10 +56,26 @@ class _CarsScreenState extends State<CarsScreen> {
     _searchQuery = MainLayout.carsSearchQuery.value.trim().toLowerCase();
     _searchController.text = _searchQuery;
     MainLayout.carsSearchQuery.addListener(_applyHomeSearchQuery);
+    MainLayout.carsRefreshRequest.addListener(_onCarsRefreshRequested);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final refreshRequest = MainLayout.carsRefreshRequest.value;
+      if (refreshRequest > _handledCarsRefreshRequest) {
+        _handledCarsRefreshRequest = refreshRequest;
+        _refreshCars();
+        return;
+      }
       final homeCubit = context.read<HomeCubit>();
       final homeState = homeCubit.state;
-      if (homeState.allCarsStatus.data == null || homeState.allCarsStatus.data!.isEmpty) {
+      final selectedBrandId = homeState.selectedBrandId;
+      if (selectedBrandId != null) {
+        // A brand (or model type) picked from the brands section narrows the
+        // cars tab to that brand's inventory instead of the full catalog.
+        if (!homeState.brandCarsStatus.isSuccess && !homeState.brandCarsStatus.isLoading) {
+          homeCubit.getBrandCars(selectedBrandId.toString());
+        }
+      } else if (!homeState.allCarsStatus.isLoading &&
+          (homeState.allCarsStatus.data == null || homeState.allCarsStatus.data!.isEmpty)) {
         homeCubit.fetchAllCars();
       }
       if (homeState.normalFinancingStatus.data == null ||
@@ -67,9 +88,95 @@ class _CarsScreenState extends State<CarsScreen> {
     });
   }
 
+  void _onCarsRefreshRequested() {
+    if (!mounted) return;
+    final refreshRequest = MainLayout.carsRefreshRequest.value;
+    if (refreshRequest <= _handledCarsRefreshRequest) return;
+    _handledCarsRefreshRequest = refreshRequest;
+    _refreshCars();
+  }
+
+  /// Shared refresh flow for pull-to-refresh and for tapping the cars icon in
+  /// the bottom navigation bar. It resets the search text, clears offer
+  /// filtering, then reloads vehicles, brands, offers and financing data.
+  Future<void> _refreshCars() async {
+    if (!mounted) return;
+    _searchController.clear();
+    if (_searchQuery.isNotEmpty) {
+      setState(() {
+        _searchQuery = '';
+      });
+    }
+    final homeCubit = context.read<HomeCubit>();
+    homeCubit.clearProgramCarsFilter();
+    await homeCubit.refreshCarsData();
+  }
+
+  /// Opens the vehicle details and, once the customer comes back to the cars
+  /// section, restores the full inventory instead of keeping the brand that
+  /// was selected before opening the details.
+  Future<void> _openCarDetails({
+    required GetBrandCarsDataModel car,
+    required String? heroTag,
+    required FinancingAdModel? offer,
+    required List<FinancingAdModel> offers,
+  }) async {
+    await NavigatorMethods.pushNamed(
+      context,
+      RoutesName.carDetailsScreen,
+      arguments: {'car': car, 'heroTag': heroTag, 'offer': offer, 'offers': offers},
+    );
+    if (!mounted) return;
+    if (context.read<HomeCubit>().state.selectedBrandId == null) return;
+    _clearBrandFilter();
+  }
+
+  /// Clears the brand selection and makes sure the full inventory is loaded
+  /// before the list switches back to "All".
+  void _clearBrandFilter() {
+    final cubit = context.read<HomeCubit>();
+    cubit.selectAllBrands();
+    final allCarsStatus = cubit.state.allCarsStatus;
+    if (!allCarsStatus.isSuccess && !allCarsStatus.isLoading) {
+      cubit.fetchAllCars();
+    }
+  }
+
+  /// Resolves the selected brand (or one of its model types) to its display
+  /// name. The brand list is the source of truth, while the loaded cars are a
+  /// fallback when the selection came from a deep link.
+  String? _selectedBrandName(HomeState state) {
+    final selectedBrandId = state.selectedBrandId;
+    if (selectedBrandId == null) return null;
+
+    String localizedName(String arName, String? enName) {
+      if (context.locale.languageCode == 'ar') return arName;
+      final english = enName?.trim() ?? '';
+      return english.isEmpty ? arName : english;
+    }
+
+    for (final brand in state.brands) {
+      if (brand.groupCode == selectedBrandId) {
+        return localizedName(brand.groupName, brand.groupEName);
+      }
+      for (final child in brand.children) {
+        if (child.groupCode == selectedBrandId) {
+          return localizedName(child.groupName, child.groupEName);
+        }
+      }
+    }
+
+    final brandCars = state.brandCarsStatus.data;
+    if (brandCars != null && brandCars.isNotEmpty) {
+      return brandCars.first.groupName;
+    }
+    return null;
+  }
+
   @override
   void dispose() {
     MainLayout.carsSearchQuery.removeListener(_applyHomeSearchQuery);
+    MainLayout.carsRefreshRequest.removeListener(_onCarsRefreshRequested);
     _searchController.dispose();
     super.dispose();
   }
@@ -225,6 +332,13 @@ class _CarsScreenState extends State<CarsScreen> {
                   state.programCarsStatus.isSuccess &&
                   state.programCarsStatus.data != null &&
                   state.programCarsStatus.data!.isNotEmpty;
+              // A brand (or one of its model types) selected from the brands
+              // section narrows the inventory to that brand. An explicit
+              // financing-program filter still wins, because it already
+              // describes the cars the customer asked for.
+              final bool isBrandSelected = state.selectedBrandId != null && !isFilteredByOffer;
+              final selectedBrandName = isBrandSelected ? _selectedBrandName(state) : null;
+
               final activeOffer = isFilteredByOffer ? state.programCarsStatus.data!.first : null;
               final offersByItemCode = <String, FinancingAdModel>{
                 for (final offer in state.programCarsStatus.data ?? [])
@@ -249,6 +363,8 @@ class _CarsScreenState extends State<CarsScreen> {
 
               final bool isLoadingInventory = isFilteredByOffer
                   ? state.programCarsStatus.isLoading
+                  : isBrandSelected
+                  ? (state.brandCarsStatus.isLoading || state.brandCarsStatus.isInitial)
                   : (state.allCarsStatus.isLoading || state.allCarsStatus.isInitial);
 
               if (state.programCarsStatus.isLoading || isLoadingInventory) {
@@ -257,6 +373,8 @@ class _CarsScreenState extends State<CarsScreen> {
 
               final inventoryFailure = isFilteredByOffer
                   ? null
+                  : isBrandSelected
+                  ? (state.brandCarsStatus.isFailure ? state.brandCarsStatus : null)
                   : (state.allCarsStatus.isFailure ? state.allCarsStatus : null);
               if (inventoryFailure != null) {
                 return Center(
@@ -317,6 +435,12 @@ class _CarsScreenState extends State<CarsScreen> {
                   }
                   return offerCar.copyWith(grName: nameParts.first, groupName: nameParts.last);
                 }).toList();
+              } else if (isBrandSelected) {
+                baseCarsList = (state.brandCarsStatus.data ?? const <GetBrandCarsDataModel>[])
+                    .where(
+                      (car) => car.carStatus == 1 && !homeCubit.isCarLocallyReserved(car.itemCode),
+                    )
+                    .toList();
               } else {
                 baseCarsList = (state.allCarsStatus.data ?? [])
                     .where(
@@ -406,21 +530,7 @@ class _CarsScreenState extends State<CarsScreen> {
                   ),
                   Expanded(
                     child: RefreshIndicator(
-                      onRefresh: () async {
-                        _searchController.clear();
-                        setState(() {
-                          _searchQuery = '';
-                        });
-                        context.read<HomeCubit>().clearProgramCarsFilter();
-                        // Refresh the program cars in the background so the
-                        // list does not wait for every financing program.
-                        context.read<HomeCubit>().loadPromoCarOffers(force: true);
-                        await Future.wait([
-                          context.read<HomeCubit>().getCarsModels(),
-                          context.read<HomeCubit>().fetchAllCars(),
-                          context.read<HomeCubit>().getNormalFinancing(force: true),
-                        ]);
-                      },
+                      onRefresh: _refreshCars,
                       color: AppColor.primaryColor(context),
                       backgroundColor: AppColor.secondAppColor(context),
                       child: CustomScrollView(
@@ -515,6 +625,13 @@ class _CarsScreenState extends State<CarsScreen> {
                               ),
                             ),
                           ],
+                          if (isBrandSelected)
+                            SliverToBoxAdapter(
+                              child: CarsBrandFilterBar(
+                                brandName: selectedBrandName,
+                                onClear: _clearBrandFilter,
+                              ),
+                            ),
                           // Results counter
                           SliverToBoxAdapter(
                             child: Padding(
@@ -607,13 +724,20 @@ class _CarsScreenState extends State<CarsScreen> {
                                       normalOffer: normalOffer,
                                       normalOffers: normalOffers,
                                     );
+                                    final heroTag =
+                                        'grid_car_image_${carId.isNotEmpty ? carId : index}_$index';
                                     return GridCarCardWidget(
                                       car: car,
-                                      heroTag:
-                                          'grid_car_image_${carId.isNotEmpty ? carId : index}_$index',
+                                      heroTag: heroTag,
                                       isOffer: resolved.isOffer,
                                       offer: resolved.offer,
                                       financingOffers: resolved.offers,
+                                      onTap: () => _openCarDetails(
+                                        car: car,
+                                        heroTag: heroTag,
+                                        offer: resolved.offer,
+                                        offers: resolved.offers,
+                                      ),
                                     );
                                   }
 
@@ -668,13 +792,20 @@ class _CarsScreenState extends State<CarsScreen> {
                                         normalOffers: normalOffers,
                                       );
 
+                                      final heroTag =
+                                          'premium_car_image_${carId.isNotEmpty ? carId : index}_$index';
                                       return PremiumCarCardWidget(
                                         car: car,
-                                        heroTag:
-                                            'premium_car_image_${carId.isNotEmpty ? carId : index}_$index',
+                                        heroTag: heroTag,
                                         isOffer: resolved.isOffer,
                                         offer: resolved.offer,
                                         financingOffers: resolved.offers,
+                                        onTap: () => _openCarDetails(
+                                          car: car,
+                                          heroTag: heroTag,
+                                          offer: resolved.offer,
+                                          offers: resolved.offers,
+                                        ),
                                       );
                                     },
                                   ),

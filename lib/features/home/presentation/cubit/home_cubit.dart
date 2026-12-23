@@ -28,6 +28,7 @@ class HomeCubit extends Cubit<HomeState> {
   final HomeRepo homeRepo;
   String? lastEditLoanMessage;
   bool _isRefreshingHome = false;
+  bool _isRefreshingCars = false;
   int _brandCarsRequestId = 0;
   Future<void>? _normalFinancingRequest;
   Future<void>? _financingAdsListRequest;
@@ -56,6 +57,29 @@ class HomeCubit extends Cubit<HomeState> {
       ]);
     } finally {
       _isRefreshingHome = false;
+    }
+  }
+
+  /// Reloads the vehicle inventory shown on the cars tab.
+  ///
+  /// Called every time the customer taps the cars icon in the bottom bar so
+  /// the list always reflects the latest server data instead of stale cached
+  /// results. A brand selection, when active, is refreshed as well.
+  Future<void> refreshCarsData() async {
+    if (_isRefreshingCars) return;
+
+    _isRefreshingCars = true;
+    try {
+      // Refresh program offers in the background so the vehicle list does not
+      // wait for every financing program before showing updated cars.
+      unawaited(loadPromoCarOffers(force: true));
+      await Future.wait([
+        getCarsModels(),
+        fetchAllCars(),
+        getNormalFinancing(force: true),
+      ]);
+    } finally {
+      _isRefreshingCars = false;
     }
   }
 

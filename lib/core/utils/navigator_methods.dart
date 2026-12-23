@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 class NavigatorMethods {
-  static void pushNamed(BuildContext context, String routeName, {dynamic arguments}) {
-    Navigator.pushNamed(context, routeName, arguments: arguments);
+  static Future<dynamic> pushNamed(BuildContext context, String routeName, {dynamic arguments}) {
+    return Navigator.pushNamed(context, routeName, arguments: arguments);
   }
 
   static void pushReplacementNamed(BuildContext context, String routeName, {dynamic arguments}) {

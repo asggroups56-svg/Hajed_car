@@ -26,6 +26,7 @@ class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
   static final ValueNotifier<int> tabIndex = ValueNotifier(0);
   static final ValueNotifier<String> carsSearchQuery = ValueNotifier('');
+  static final ValueNotifier<int> carsRefreshRequest = ValueNotifier<int>(0);
   @override
   State<MainLayout> createState() => _MainLayoutState();
 }
@@ -139,7 +140,9 @@ class _MainLayoutState extends State<MainLayout> {
                                       ),
                                     )
                                     .length
-                              : (state.allCarsStatus.data ?? [])
+                              : (state.selectedBrandId != null
+                                        ? (state.brandCarsStatus.data ?? [])
+                                        : (state.allCarsStatus.data ?? []))
                                     .where(
                                       (car) =>
                                           car.carStatus == 1 &&
@@ -217,6 +220,11 @@ class _MainLayoutState extends State<MainLayout> {
         bottomNavigationBar: MainBottomNavBar(
           currentIndex: _currentIndex,
           onItemSelected: (index) {
+            if (index == 1) {
+              // Tapping the cars (vehicle) icon always runs the cars refresh
+              // flow, even if the cars tab is already open.
+              MainLayout.carsRefreshRequest.value++;
+            }
             MainLayout.tabIndex.value = index;
           },
         ),

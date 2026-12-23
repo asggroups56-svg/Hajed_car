@@ -26,6 +26,7 @@ class GridCarCardWidget extends StatelessWidget {
   final bool isOffer;
   final FinancingAdModel? offer;
   final List<FinancingAdModel> financingOffers;
+  final VoidCallback? onTap;
 
   const GridCarCardWidget({
     super.key,
@@ -34,6 +35,7 @@ class GridCarCardWidget extends StatelessWidget {
     this.isOffer = false,
     this.offer,
     this.financingOffers = const [],
+    this.onTap,
   });
 
   static String _formatPercentage(double value) {
@@ -186,13 +188,20 @@ class GridCarCardWidget extends StatelessWidget {
     final Color colorDot = _parseColor(displayColor);
 
     return GestureDetector(
-      onTap: () {
-        NavigatorMethods.pushNamed(
-          context,
-          RoutesName.carDetailsScreen,
-          arguments: {'car': car, 'heroTag': heroTag, 'offer': offer, 'offers': financingOffers},
-        );
-      },
+      onTap:
+          onTap ??
+          () {
+            NavigatorMethods.pushNamed(
+              context,
+              RoutesName.carDetailsScreen,
+              arguments: {
+                'car': car,
+                'heroTag': heroTag,
+                'offer': offer,
+                'offers': financingOffers,
+              },
+            );
+          },
       child: Card(
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),

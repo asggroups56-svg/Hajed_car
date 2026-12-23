@@ -26,6 +26,7 @@ class PremiumCarCardWidget extends StatelessWidget {
   final bool isOffer;
   final FinancingAdModel? offer;
   final List<FinancingAdModel> financingOffers;
+  final VoidCallback? onTap;
   const PremiumCarCardWidget({
     super.key,
     required this.car,
@@ -33,6 +34,7 @@ class PremiumCarCardWidget extends StatelessWidget {
     this.isOffer = false,
     this.offer,
     this.financingOffers = const [],
+    this.onTap,
   });
 
   /// Renders percentages without changing their precision.
@@ -116,7 +118,7 @@ class PremiumCarCardWidget extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => _openDetails(context),
+            onTap: onTap ?? () => _openDetails(context),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

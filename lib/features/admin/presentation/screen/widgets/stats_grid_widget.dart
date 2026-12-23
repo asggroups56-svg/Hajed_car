@@ -12,7 +12,6 @@ import 'package:gap/gap.dart';
 
 class StatsGridWidget extends StatefulWidget {
   const StatsGridWidget({super.key});
-
   @override
   State<StatsGridWidget> createState() => _StatsGridWidgetState();
 }
@@ -106,7 +105,7 @@ class _StatsGridWidgetState extends State<StatsGridWidget> {
                 title: AppLocaleKey.adminSoldCars.tr(),
                 value: soldCars,
                 icon: Icons.shopping_bag_rounded,
-                color: AppColor.greenColor(context),
+                color: AppColor.redColor(context),
                 percentage: soldPerc,
                 onTap: () => AdminMainLayout.openCarsTab('sold'),
               ),
@@ -132,7 +131,7 @@ class _StatsGridWidgetState extends State<StatsGridWidget> {
                 title: AppLocaleKey.admin_available_cars.tr(),
                 value: availableCars,
                 icon: Icons.directions_car_filled_rounded,
-                color: AppColor.redColor(context),
+                color: AppColor.greenColor(context),
                 percentage: availablePerc,
                 onTap: () => AdminMainLayout.openCarsTab('available'),
               ),
