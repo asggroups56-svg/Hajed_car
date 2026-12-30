@@ -19,9 +19,40 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends State<OnboardingScreen>
+    with SingleTickerProviderStateMixin {
+  static const Duration _storyDuration = Duration(seconds: 3);
+
   final PageController _pageController = PageController();
+  late final AnimationController _storyController;
   int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _storyController = AnimationController(
+      vsync: this,
+      duration: _storyDuration,
+    )..addStatusListener(_onStoryStatusChanged);
+    _storyController.forward();
+  }
+
+  void _onStoryStatusChanged(AnimationStatus status) {
+    if (!mounted || status != AnimationStatus.completed) return;
+    final totalPages = _getPages().length;
+    if (_currentPage < totalPages - 1) {
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  void _restartStoryProgress() {
+    _storyController.stop();
+    _storyController.value = 0;
+    _storyController.forward();
+  }
 
   List<OnboardingModel> _getPages() => [
     OnboardingModel(
@@ -49,6 +80,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   void dispose() {
+    _storyController.removeStatusListener(_onStoryStatusChanged);
+    _storyController.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -73,6 +106,51 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: SafeArea(
           child: Column(
             children: [
+              // WhatsApp-style segmented story progress bar
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 4.h),
+                child: AnimatedBuilder(
+                  animation: _storyController,
+                  builder: (context, _) {
+                    return Row(
+                      children: List.generate(pages.length, (index) {
+                        final double progress;
+                        if (index < _currentPage) {
+                          progress = 1.0;
+                        } else if (index == _currentPage) {
+                          progress = _storyController.value;
+                        } else {
+                          progress = 0.0;
+                        }
+                        return Expanded(
+                          child: Container(
+                            height: 3.5.h,
+                            margin: EdgeInsets.symmetric(horizontal: 3.w),
+                            decoration: BoxDecoration(
+                              color: AppColor.primaryColor(context)
+                                  .withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10.r),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: FractionallySizedBox(
+                                  widthFactor: progress,
+                                  child: Container(
+                                    color: AppColor.primaryColor(context),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    );
+                  },
+                ),
+              ),
+
               // Header: Page Counter (Right in RTL) & Skip Button (Left in RTL)
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 8.h),
@@ -107,13 +185,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
 
-              // Page View
+              // Page View (hold to pause like WhatsApp status)
               Expanded(
-                child: PageView.builder(
-                  controller: _pageController,
-                  itemCount: pages.length,
-                  onPageChanged: (index) => setState(() => _currentPage = index),
-                  itemBuilder: (context, index) => OnboardingPageItem(model: pages[index]),
+                child: GestureDetector(
+                  onLongPressStart: (_) => _storyController.stop(),
+                  onLongPressEnd: (_) {
+                    if (_storyController.value < 1.0) {
+                      _storyController.forward();
+                    }
+                  },
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: pages.length,
+                    onPageChanged: (index) {
+                      setState(() => _currentPage = index);
+                      _restartStoryProgress();
+                    },
+                    itemBuilder: (context, index) => OnboardingPageItem(model: pages[index]),
+                  ),
                 ),
               ),
 

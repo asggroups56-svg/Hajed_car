@@ -47,12 +47,12 @@ class HeaderAdminDashboardWidget extends StatelessWidget {
         Gap(16.w),
         Row(
           children: [
-            HeaderActionWidget(
-              icon: Icons.notifications_none_rounded,
-              color: AppColor.primaryColor(context),
-              onTap: () => Navigator.pushNamed(context, RoutesName.adminNotifications),
-            ),
-            Gap(12.w),
+            // HeaderActionWidget(
+            //   icon: Icons.notifications_none_rounded,
+            //   color: AppColor.primaryColor(context),
+            //   onTap: () => Navigator.pushNamed(context, RoutesName.adminNotifications),
+            // ),
+            // Gap(12.w),
             HeaderActionWidget(
               icon: Icons.logout_rounded,
               color: AppColor.redColor(context),

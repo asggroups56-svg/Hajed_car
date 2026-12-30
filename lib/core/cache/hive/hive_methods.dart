@@ -155,16 +155,13 @@ class HiveMethods {
     }
 
     // 2. Chassis No (VIN) is globally unique to cars
-    final chassis =
-        (car['chassisNo'] ?? car['CHASSIS_NO'])?.toString().trim() ?? '';
+    final chassis = (car['chassisNo'] ?? car['CHASSIS_NO'])?.toString().trim() ?? '';
     if (chassis.isNotEmpty && chassis != 'null' && chassis != '0') {
       return 'chassis_$chassis';
     }
 
     // 3. Customs Card No
-    final customs =
-        (car['customsCardNo'] ?? car['CUSTOMS_CARD_NO'])?.toString().trim() ??
-        '';
+    final customs = (car['customsCardNo'] ?? car['CUSTOMS_CARD_NO'])?.toString().trim() ?? '';
     if (customs.isNotEmpty && customs != 'null' && customs != '0') {
       return 'customs_$customs';
     }
@@ -182,27 +179,15 @@ class HiveMethods {
     }
 
     // 6. Composite fallback without itemCode: name, year, color, price, image
-    final name =
-        (car['name'] ?? car['itemName'] ?? car['ITEM_NAME'])
-            ?.toString()
-            .trim() ??
-        '';
-    final year =
-        (car['year'] ?? car['makeYear'] ?? car['MAKE_YEAR'])
-            ?.toString()
-            .trim() ??
-        '';
+    final name = (car['name'] ?? car['itemName'] ?? car['ITEM_NAME'])?.toString().trim() ?? '';
+    final year = (car['year'] ?? car['makeYear'] ?? car['MAKE_YEAR'])?.toString().trim() ?? '';
     final color =
         (car['color'] ?? car['Color'] ?? car['bodyColor'] ?? car['BODY_COLOR'])
             ?.toString()
             .trim() ??
         '';
     final price = (car['price'] ?? car['PRICE'])?.toString().trim() ?? '';
-    final image =
-        (car['image'] ?? car['carImage'] ?? car['carimage'])
-            ?.toString()
-            .trim() ??
-        '';
+    final image = (car['image'] ?? car['carImage'] ?? car['carimage'])?.toString().trim() ?? '';
 
     final composite = '${name}_${year}_${color}_${price}_$image';
     if (composite.replaceAll('_', '').isNotEmpty) {
@@ -471,10 +456,7 @@ class HiveMethods {
     try {
       final dynamic decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
-      return decoded
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList();
+      return decoded.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
     } catch (_) {
       // A stale or corrupted cache must never break the home flow.
       return const [];

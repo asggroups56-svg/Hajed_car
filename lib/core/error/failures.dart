@@ -19,27 +19,36 @@ abstract class Failure {
 String? _extractMsgFromMap(dynamic data) {
   if (data == null) return null;
   if (data is Map) {
+    String? fallbackError;
     for (final entry in data.entries) {
       final key = entry.key.toString().toLowerCase().replaceAll('_', '').replaceAll('-', '');
-      if (key == 'message' ||
+      final val = entry.value;
+      String? extracted;
+      if (val is String && val.trim().isNotEmpty) {
+        extracted = val.trim();
+      } else if (val is List && val.isNotEmpty) {
+        extracted = val.map((e) => e.toString()).join('\n');
+      } else if (val != null && val.toString().trim().isNotEmpty) {
+        extracted = val.toString().trim();
+      }
+      if (extracted == null) continue;
+
+      if (key == 'errordescription' ||
+          key == 'message' ||
           key == 'msg' ||
           key == 'messagear' ||
           key == 'messageen' ||
           key == 'errormessage' ||
-          key == 'error' ||
           key == 'detail' ||
           key == 'details' ||
           key == 'title') {
-        final val = entry.value;
-        if (val is String && val.trim().isNotEmpty) {
-          return val.trim();
-        } else if (val is List && val.isNotEmpty) {
-          return val.map((e) => e.toString()).join('\n');
-        } else if (val != null) {
-          return val.toString().trim();
-        }
+        return extracted;
+      }
+      if (key == 'error') {
+        fallbackError = extracted;
       }
     }
+    if (fallbackError != null) return fallbackError;
   } else if (data is List && data.isNotEmpty) {
     for (final item in data) {
       final msg = _extractMsgFromMap(item);

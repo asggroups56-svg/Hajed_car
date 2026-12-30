@@ -1,6 +1,9 @@
 import 'package:bot_toast/bot_toast.dart';
+import 'package:car/core/cache/hive/hive_methods.dart';
 import 'package:car/core/custom_widgets/internet_connectivity_wrapper.dart';
 import 'package:car/core/custom_widgets/security_lock_wrapper.dart';
+import 'package:car/core/network/api_consumer.dart';
+import 'package:car/core/network/end_points.dart';
 import 'package:car/core/services/deep_link_service.dart';
 import 'package:car/core/services/notification_service.dart';
 import 'package:car/core/services/services_locator.dart';
@@ -29,9 +32,43 @@ class CarApp extends StatefulWidget {
   State<CarApp> createState() => _CarAppState();
 }
 
-class _CarAppState extends State<CarApp> {
+class _CarAppState extends State<CarApp> with WidgetsBindingObserver {
+  DateTime? _lastSessionCheck;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _verifyAccountStatusOnResume();
+    }
+  }
+
+  Future<void> _verifyAccountStatusOnResume() async {
+    final token = HiveMethods.getToken();
+    if (token == null || token.isEmpty || HiveMethods.isGuest()) return;
+
+    final now = DateTime.now();
+    if (_lastSessionCheck != null &&
+        now.difference(_lastSessionCheck!) < const Duration(seconds: 15)) {
+      return;
+    }
+    _lastSessionCheck = now;
+
+    try {
+      await sl<ApiConsumer>().get(EndPoints.getNotificationsData);
+    } catch (_) {
+      // AppInterceptors handles 401 / erroruser and shows the suspended dialog.
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     DeepLinkService.dispose();
     super.dispose();
   }

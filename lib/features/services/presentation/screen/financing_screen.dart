@@ -414,7 +414,7 @@ class _FinancingScreenState extends State<FinancingScreen> with SingleTickerProv
       programId: resolvedProgramId,
       programName: programNameWithBank,
       customerNo: customeron,
-      REPRESCODE: repCode > 0 ? repCode : 1,
+      REPRESCODE: repCode > 0 ? repCode : 0,
       idNo: cleanIdNo,
       areaNo: '1',
       groupCode: (widget.car?.groupCode != null && widget.car!.groupCode > 0)

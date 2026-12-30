@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:car/core/cache/hive/hive_methods.dart';
 import 'package:car/core/network/cert_setup.dart';
 import 'package:car/core/network/contants.dart';
@@ -5,13 +7,14 @@ import 'package:car/core/network/end_points.dart';
 import 'package:car/core/routes/app_routers_import.dart';
 import 'package:car/core/routes/routes_name.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 class AppInterceptors extends Interceptor {
   AppInterceptors();
   static bool isInternet = true;
   // Prevents infinite loop if the refresh request itself returns 401
   bool _isRefreshing = false;
+  static bool _isSuspendedDialogShowing = false;
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
     isInternet = true;
@@ -50,6 +53,15 @@ class AppInterceptors extends Interceptor {
     // Only handle 401 (Unauthorized / token expired)
     // Skip if already refreshing or if the failed request itself is the login/token endpoint
     final isTokenRequest = err.requestOptions.path.contains(EndPoints.login);
+
+    // Detect closed/suspended user on any authenticated API response.
+    if (!isTokenRequest && !HiveMethods.isGuest()) {
+      final suspendedMsg = _extractSuspendedMessage(err.response?.data);
+      if (suspendedMsg != null) {
+        showSuspendedDialogAndLogout(suspendedMsg);
+        return super.onError(err, handler);
+      }
+    }
     if (statusCode == 401 && !_isRefreshing && !isTokenRequest) {
       final refreshToken = HiveMethods.getRefreshToken();
 
@@ -117,7 +129,14 @@ class AppInterceptors extends Interceptor {
         }
       } catch (refreshError) {
         debugPrint('❌ [TokenRefresh] Exception during refresh token: $refreshError');
-        _forceLogout();
+        final suspendedMsg = refreshError is DioException
+            ? _extractSuspendedMessage(refreshError.response?.data)
+            : null;
+        if (suspendedMsg != null) {
+          showSuspendedDialogAndLogout(suspendedMsg);
+        } else {
+          _forceLogout();
+        }
       } finally {
         _isRefreshing = false;
       }
@@ -129,6 +148,7 @@ class AppInterceptors extends Interceptor {
   void _forceLogout() {
     HiveMethods.deleteToken();
     HiveMethods.deleteRefreshToken();
+    HiveMethods.clearSavedCredentials();
     if (HiveMethods.isGuest()) {
       return;
     }
@@ -136,5 +156,114 @@ class AppInterceptors extends Interceptor {
       RoutesName.loginScreen,
       (route) => false,
     );
+  }
+
+  String? _extractSuspendedMessage(dynamic rawData) {
+    if (rawData == null) return null;
+    dynamic data = rawData;
+    if (data is String) {
+      try {
+        data = jsonDecode(data);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (data is! Map) return null;
+
+    final error = (data['error'] ?? data['Code'] ?? data['code'])
+            ?.toString()
+            .trim()
+            .toLowerCase() ??
+        '';
+    final description = (data['error_description'] ??
+            data['Message'] ??
+            data['message'])
+            ?.toString()
+            .trim() ??
+        '';
+    final lowerDesc = description.toLowerCase();
+
+    final isSuspended =
+        error == 'erroruser' ||
+        error == 'account_locked' ||
+        error == 'user_locked' ||
+        error == 'account_suspended' ||
+        error == 'blocked' ||
+        lowerDesc.contains('مغلق') ||
+        lowerDesc.contains('إغلاق') ||
+        lowerDesc.contains('معلق') ||
+        lowerDesc.contains('إيقاف') ||
+        lowerDesc.contains('suspended') ||
+        lowerDesc.contains('locked') ||
+        lowerDesc.contains('blocked');
+
+    if (!isSuspended) return null;
+    return description.isNotEmpty
+        ? description
+        : 'تم إيقاف أو تعليق حسابك، يرجى التواصل مع الإدارة.';
+  }
+
+  static void showSuspendedDialogAndLogout(String message) {
+    if (HiveMethods.isGuest() || _isSuspendedDialogShowing) return;
+    final ctx = AppRouters.navigatorKey.currentContext;
+    if (ctx == null) {
+      HiveMethods.deleteToken();
+      HiveMethods.deleteRefreshToken();
+      HiveMethods.clearSavedCredentials();
+      AppRouters.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        RoutesName.loginScreen,
+        (route) => false,
+      );
+      return;
+    }
+
+    _isSuspendedDialogShowing = true;
+    HiveMethods.deleteToken();
+    HiveMethods.deleteRefreshToken();
+    HiveMethods.clearSavedCredentials();
+
+    final isAr = HiveMethods.getLang() != 'en';
+    showDialog<void>(
+      context: ctx,
+      barrierDismissible: false,
+      builder: (dialogCtx) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.block_rounded, color: Colors.red),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isAr ? 'تم إغلاق الحساب' : 'Account Locked',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, height: 1.5),
+          ),
+        ),
+      ),
+    ).whenComplete(() => _isSuspendedDialogShowing = false);
+
+    Future.delayed(const Duration(seconds: 3), () {
+      _isSuspendedDialogShowing = false;
+      final nav = AppRouters.navigatorKey.currentState;
+      if (nav == null) return;
+      if (nav.canPop()) {
+        nav.pop();
+      }
+      nav.pushNamedAndRemoveUntil(
+        RoutesName.loginScreen,
+        (route) => false,
+      );
+    });
   }
 }
